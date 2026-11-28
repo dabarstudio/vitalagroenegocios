@@ -65,6 +65,14 @@ tr.fraco td:first-child{box-shadow:inset 4px 0 0 var(--blue)}tr.forte td:first-c
 .salvo{font-size:.82rem;color:var(--ok);margin-left:6px}
 .toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:var(--fg);color:#fff;padding:10px 16px;border-radius:10px;z-index:20}
 .printhead{display:none}
+.lins{display:grid;grid-template-columns:repeat(auto-fill,minmax(330px,1fr));gap:12px}
+.lin{border:1px solid var(--line);border-radius:10px;padding:12px 14px;background:#fff;display:grid;gap:4px;align-content:start}
+.lin p{margin:2px 0 0;font-size:.9rem}
+.linh{display:flex;justify-content:space-between;gap:8px;align-items:start}
+.linv span{font-family:var(--display);font-size:1.25rem;color:var(--brand);display:block}.linv small{color:var(--muted);font-size:.8rem}
+.linst{display:flex;flex-wrap:wrap;gap:6px;font-size:.8rem}.linst span{background:var(--surface-2);border-radius:999px;padding:2px 8px}
+.linst .tag-ok{background:var(--ok-bg);color:var(--ok)}.linst .tag-warn{background:var(--warn-bg);color:var(--warn)}.linst .tag-bad{background:var(--bad-bg);color:var(--bad)}
+.achados{margin:0;padding-left:20px;display:grid;gap:6px}.achados li{padding-left:2px}
 @media (max-width:900px){.lay{grid-template-columns:1fr}.side{position:static;max-height:260px}.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media print{
   @page{size:A4 landscape;margin:12mm}
@@ -76,6 +84,7 @@ tr.fraco td:first-child{box-shadow:inset 4px 0 0 var(--blue)}tr.forte td:first-c
   td textarea{min-height:0;overflow:hidden}
   .tbl{overflow:visible}tr{break-inside:avoid}
   .kpis{grid-template-columns:repeat(5,1fr)}
+  .lins{grid-template-columns:repeat(2,1fr)}.lin{break-inside:avoid}
 }
 </style>
 </head>

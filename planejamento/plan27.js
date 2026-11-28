@@ -1,5 +1,5 @@
 /* Planejamento 2027 · sazonalidade, projeção de faturamento e campanhas por cliente/setor.
-   Dados: plan27_clientes (setor, base mensal, crescimento) e plan27_meses (meta, campanha, ação, responsável, status). Acesso: equipe. */
+   Dados: plan27_clientes (setor, base mensal, crescimento) e plan27_meses (meta, campanha, ação, responsável, status). Acesso: equipe edita tudo; cliente (RLS) vê só a própria empresa, em leitura. */
 (function () {
 "use strict";
 const CFG = window.VITAL_CONFIG;
@@ -9,7 +9,7 @@ const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<
 const MES = ["Janeiro", "Fevereiro", "Março", "Abril", "Maio", "Junho", "Julho", "Agosto", "Setembro", "Outubro", "Novembro", "Dezembro"];
 const MC = ["Jan", "Fev", "Mar", "Abr", "Mai", "Jun", "Jul", "Ago", "Set", "Out", "Nov", "Dez"];
 const brl = (v) => (v == null || isNaN(v)) ? "–" : Number(v).toLocaleString("pt-BR", { style: "currency", currency: "BRL", maximumFractionDigits: 0 });
-const mil = (v) => (v / 1000).toLocaleString("pt-BR", { maximumFractionDigits: 1 }) + " mil";
+const mil = (v) => Math.abs(v) >= 1e6 ? (v / 1e6).toLocaleString("pt-BR", { maximumFractionDigits: 2 }) + " mi" : (v / 1000).toLocaleString("pt-BR", { maximumFractionDigits: 1 }) + " mil";
 const toast = (t) => { const d = document.createElement("div"); d.className = "toast"; d.textContent = t; document.body.appendChild(d); setTimeout(() => d.remove(), 2600); };
 
 /* ---------- calendário comercial geral ---------- */
@@ -75,16 +75,20 @@ const SETORES = {
 };
 
 /* ---------- estado ---------- */
-const S = { clientes: [], atual: null, meses: {} };
+const S = { clientes: [], atual: null, meses: {}, ro: false };
 function norm(idx) { const m = idx.reduce((a, b) => a + b, 0) / idx.length; return idx.map((v) => v / m); }
-function proj(c) { const st = SETORES[c.setor] || SETORES.pf; const id = norm(st.idx); const b = Number(c.base_mensal) || 0, g = 1 + (Number(c.crescimento) || 0) / 100; return id.map((v) => Math.round(b * g * v / 10) * 10); }
+/* índice: histórico próprio (quando há 12 meses ou mais) combinado com a curva do setor */
+function nHist(c) { return c.hist ? Object.keys(c.hist).length : 0; }
+function pesoProprio(c) { return Array.isArray(c.idx) && c.idx.length === 12 ? (nHist(c) >= 24 ? 0.7 : 0.5) : 0; }
+function idxDe(c) { const st = SETORES[c.setor] || SETORES.pf, s = norm(st.idx), w = pesoProprio(c); if (!w) return s; const o = norm(c.idx.map(Number)); return norm(s.map((v, i) => w * o[i] + (1 - w) * v)); }
+function proj(c) { const id = idxDe(c); const b = Number(c.base_mensal) || 0, g = 1 + (Number(c.crescimento) || 0) / 100; return id.map((v) => Math.round(b * g * v / 10) * 10); }
 
 /* ---------- lista lateral ---------- */
 function lista() {
   const q = ($("#busca").value || "").toLowerCase();
   const grupos = {};
   S.clientes.filter((c) => c.cliente.toLowerCase().includes(q)).forEach((c) => { (grupos[c.setor] = grupos[c.setor] || []).push(c); });
-  let h = `<button data-v="geral" class="${S.atual === "geral" ? "on" : ""}"><span>📅 Visão geral</span></button>`;
+  let h = S.ro ? "" : `<button data-v="geral" class="${S.atual === "geral" ? "on" : ""}"><span>📅 Visão geral</span></button>`;
   Object.keys(SETORES).forEach((k) => { const g = grupos[k]; if (!g) return;
     h += `<div class="g">${esc(SETORES[k].nome)}</div>` + g.sort((a, b) => a.cliente.localeCompare(b.cliente, "pt-BR")).map((c) => { const t = proj(c).reduce((a, b) => a + b, 0);
       return `<button data-c="${esc(c.cliente)}" class="${S.atual === c.cliente ? "on" : ""}"><span>${esc(c.cliente)}</span><small>${t ? mil(t) : "sem base"}</small></button>`; }).join(""); });
@@ -99,11 +103,31 @@ function barras(vals, metas, alto) {
   let s = `<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="Projeção mensal de 2027">`;
   vals.forEach((v, i) => { const x = left + i * band + (band - bw) / 2, fraco = v < media * 0.95;
     s += `<rect x="${x}" y="${y(v)}" width="${bw}" height="${Math.max(0, base - y(v))}" rx="3" fill="${fraco ? "#2F6FA6" : "#C5C9BC"}"><title>${MES[i]}: ${brl(v)}${metas[i] != null ? " · meta " + brl(metas[i]) : ""}</title></rect>`;
-    if (v) s += `<text x="${x + bw / 2}" y="${base - 8}" text-anchor="middle" font-size="11" font-weight="700" fill="${fraco ? "#fff" : "#18241B"}">${(v / 1000).toLocaleString("pt-BR", { maximumFractionDigits: 1 })}</text>`;
+    if (v) s += `<text x="${x + bw / 2}" y="${base - 8}" text-anchor="middle" font-size="11" font-weight="700" fill="${fraco ? "#fff" : "#18241B"}">${mx > 1.08e6 ? (v / 1e6).toLocaleString("pt-BR", { maximumFractionDigits: 2 }) : (v / 1000).toLocaleString("pt-BR", { maximumFractionDigits: 1 })}</text>`;
     if (metas[i] != null) s += `<line x1="${x - 4}" x2="${x + bw + 4}" y1="${y(metas[i])}" y2="${y(metas[i])}" stroke="#00582F" stroke-width="3"><title>Meta de ${MES[i]}: ${brl(metas[i])}</title></line>`;
     s += `<text x="${x + bw / 2}" y="${H - 8}" text-anchor="middle" font-size="12" fill="#57665A">${MC[i]}</text>`; });
   if (media) s += `<line x1="${left}" x2="${W}" y1="${y(media)}" y2="${y(media)}" stroke="#57665A" stroke-dasharray="4 4"/><text x="${W}" y="${y(media) - 5}" text-anchor="end" font-size="11" fill="#57665A">média ${mil(media)}</text>`;
   return s + "</svg>";
+}
+
+/* ---------- histórico real × projeção ---------- */
+function historico(c, p) {
+  const H = c.hist || {}, anos = [...new Set(Object.keys(H).map((k) => k.slice(0, 4)))].sort();
+  const cores = { 2024: "#C5C9BC", 2025: "#8A9A8C", 2026: "#2F6FA6" };
+  const series = anos.map((a) => ({ nome: a + " real", cor: cores[a] || "#8A9A8C", v: MC.map((_, i) => H[`${a}-${String(i + 1).padStart(2, "0")}`] ?? null), tr: false }));
+  series.push({ nome: "2027 projeção", cor: "#00582F", v: p, tr: true });
+  const W = 760, Ht = 240, L = 66, R = 12, T = 14, B = Ht - 26, all = series.flatMap((s) => s.v.filter((x) => x != null)), mx = Math.max(1, ...all) * 1.08;
+  const x = (i) => L + i * (W - L - R) / 11, y = (v) => B - v / mx * (B - T);
+  let g = `<svg viewBox="0 0 ${W} ${Ht}" width="100%" role="img" aria-label="Faturamento real por ano e projeção de 2027">`;
+  [0, 0.5, 1].forEach((f) => { const v = mx / 1.08 * f; g += `<line x1="${L}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}" stroke="#E3E8DF"/><text x="${L - 6}" y="${y(v) + 4}" text-anchor="end" font-size="11" fill="#57665A">${mil(v)}</text>`; });
+  MC.forEach((m, i) => g += `<text x="${x(i)}" y="${Ht - 8}" text-anchor="middle" font-size="12" fill="#57665A">${m}</text>`);
+  series.forEach((s) => { let d = "", on = false; s.v.forEach((v, i) => { if (v == null) { on = false; return; } d += (on ? "L" : "M") + x(i).toFixed(1) + " " + y(v).toFixed(1); on = true; });
+    g += `<path d="${d}" fill="none" stroke="${s.cor}" stroke-width="2" ${s.tr ? 'stroke-dasharray="6 4"' : ""} stroke-linejoin="round"/>`;
+    s.v.forEach((v, i) => { if (v != null) g += `<circle cx="${x(i)}" cy="${y(v)}" r="4" fill="${s.cor}" stroke="#fff" stroke-width="2"><title>${MES[i]} ${s.nome}: ${brl(v)}</title></circle>`; }); });
+  g += "</svg>";
+  const tot = (s) => s.v.reduce((a, b) => a + (b || 0), 0), n = (s) => s.v.filter((v) => v != null).length;
+  const leg = series.map((s) => `<span style="display:inline-flex;align-items:center;gap:6px;margin-right:14px;font-size:.88rem"><i style="width:18px;height:0;border-top:2px ${s.tr ? "dashed" : "solid"} ${s.cor};display:inline-block"></i>${esc(s.nome)} · ${brl(tot(s))}${n(s) < 12 ? ` (${n(s)} meses)` : ""}</span>`).join("");
+  return `<section class="card"><h2 style="font-size:1.1rem">Histórico real × projeção 2027</h2><p class="note" style="margin-bottom:6px">Faturamento conciliado de cada mês (passe o mouse nos pontos) comparado com a projeção.</p><div style="margin-bottom:6px">${leg}</div>${g}</section>`;
 }
 
 /* ---------- visão geral ---------- */
@@ -137,17 +161,20 @@ function desenhar(c) {
   const st = SETORES[c.setor] || SETORES.pf, p = proj(c), metas = p.map((_, i) => S.meses[i + 1] && S.meses[i + 1].meta != null ? Number(S.meses[i + 1].meta) : null);
   const tot = p.reduce((a, b) => a + b, 0), totMeta = p.reduce((a, v, i) => a + (metas[i] != null ? metas[i] : v), 0), media = tot / 12;
   const iMax = p.indexOf(Math.max(...p)), iMin = p.indexOf(Math.min(...p)), fracos = p.map((v, i) => v < media * 0.95 ? MC[i] : null).filter(Boolean);
-  const idn = norm(st.idx);
+  const idn = idxDe(c), w = pesoProprio(c), ro = S.ro;
+  const curva = w ? `Curva combinando o histórico real do cliente (${Math.round(w * 100)}%) com a referência do setor.` : st.hist ? "Curva calculada com o histórico real da Vital (2025–2026)." : nHist(c) ? "Histórico ainda curto (menos de 12 meses): curva de referência do setor." : "Curva de referência do setor.";
   $("#app").innerHTML = `
   <div class="printhead"><img src="/vitalagroenegocios/logo.png" alt=""><div><b>Planejamento 2027 · ${esc(c.cliente)}</b><span>Vital Agro &amp; Negócios · CNPJ 54.146.859/0001-32</span></div></div>
-  <section class="card"><div class="eyebrow">${esc(st.nome)}</div><h1>${esc(c.cliente)}</h1>
+  <section class="card"><div class="eyebrow">${esc(st.nome)}</div><h1>${esc(ro && c.empresa ? c.empresa : c.cliente)}</h1>
     <p class="muted" style="margin:6px 0 12px">Picos: ${esc(st.picos)}. Vales: ${esc(st.vales)}.</p>
-    <div class="form noprint">
+    ${ro ? `<div class="noprint" style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn p" onclick="print()">🖨️ Gerar PDF</button></div>` : ""}
+    <div class="form noprint" ${ro ? "hidden" : ""}>
       <label>Setor<select id="fSetor">${Object.keys(SETORES).map((k) => `<option value="${k}" ${k === c.setor ? "selected" : ""}>${esc(SETORES[k].nome)}</option>`).join("")}</select></label>
       <label>Faturamento médio mensal (R$)<input id="fBase" type="number" min="0" step="100" value="${c.base_mensal ?? ""}" placeholder="ex.: 25000"></label>
       <label>Crescimento previsto 2027 (%)<input id="fCres" type="number" step="1" value="${c.crescimento ?? 10}"></label>
       <button class="btn p" id="fSalva">Salvar</button><button class="btn" onclick="print()">🖨️ Gerar PDF</button><span class="salvo" id="fOk"></span>
     </div>
+    ${c.fonte ? `<p class="note" style="margin-top:8px">📊 Base: ${brl(c.base_mensal)} por mês · ${esc(c.fonte)}${/meta 2027 usa/.test(c.fonte) ? "" : ` · crescimento previsto ${esc(c.crescimento)}%`}.</p>` : ""}
     ${c.obs ? `<p class="note" style="margin-top:8px">${esc(c.obs)}</p>` : ""}
   </section>
   <section class="kpis">
@@ -157,10 +184,11 @@ function desenhar(c) {
     <div class="kpi"><div class="ic">📉</div><div class="v">${MES[iMin]}</div><div class="l">Mês mais fraco${tot ? " · " + mil(p[iMin]) : ""}</div></div>
     <div class="kpi"><div class="ic">🛟</div><div class="v">${fracos.length}</div><div class="l">Meses que pedem campanha de caixa${fracos.length ? ": " + fracos.join(", ") : ""}</div></div>
   </section>
-  <section class="card"><h2 style="font-size:1.1rem">Projeção mês a mês</h2><p class="note" style="margin-bottom:6px">Em azul, os meses mais de 5% abaixo da média. O traço verde é a meta ajustada. ${st.hist ? "Curva calculada com o histórico real da Vital (2025–2026)." : "Curva de referência do setor: ajuste as metas com o histórico do cliente."}</p>
-    ${tot ? barras(p, metas) : '<p class="note">Informe o faturamento médio mensal para calcular a projeção.</p>'}</section>
+  <section class="card"><h2 style="font-size:1.1rem">Projeção mês a mês</h2><p class="note" style="margin-bottom:6px">Em azul, os meses mais de 5% abaixo da média. O traço verde é a meta ajustada. ${curva} ${tot ? (Math.max(...p) * 1.08 > 1.08e6 ? "Valores nas barras em R$ milhões." : "Valores nas barras em R$ mil.") : ""}</p>
+    ${tot ? barras(p, metas) : `<p class="note">${ro ? "A Vital está preparando a base do seu faturamento." : "Informe o faturamento médio mensal para calcular a projeção."}</p>`}</section>
+  ${nHist(c) ? historico(c, p) : ""}
   <section class="card"><h2 style="font-size:1.1rem;margin-bottom:8px">Tendências 2027</h2><div class="trend">${st.tend.concat(REFORMA.slice(0, 2)).map(([t, d]) => `<div><b>${esc(t)}</b>${esc(d)}</div>`).join("")}</div></section>
-  <section class="card tbl"><h2 style="font-size:1.1rem;margin-bottom:4px">Plano de ação 2027</h2><p class="note noprint" style="margin-bottom:8px">Edite direto na tabela: tudo é salvo sozinho.</p>
+  <section class="card tbl"><h2 style="font-size:1.1rem;margin-bottom:4px">Plano de ação 2027</h2><p class="note noprint" style="margin-bottom:8px">${ro ? "Metas e campanhas combinadas com a Vital. Para ajustar, fale com a sua consultora." : "Edite direto na tabela: tudo é salvo sozinho."}</p>
     <table><thead><tr><th style="width:92px">Mês</th><th style="width:60px">Índice</th><th style="width:100px">Projeção</th><th style="width:120px">Meta (R$)</th><th>Campanha</th><th>Ação / responsável</th><th style="width:150px">Status</th></tr></thead><tbody>
     ${MES.map((m, i) => { const r = S.meses[i + 1] || {}; const fr = p[i] < media * 0.95, fo = p[i] > media * 1.05;
       return `<tr class="${fr ? "fraco" : fo ? "forte" : ""}" data-m="${i + 1}"><td><b>${m}</b><div class="note">${esc(DATAS[i])}</div></td><td class="num">${idn[i].toLocaleString("pt-BR", { maximumFractionDigits: 2 })}</td><td class="num">${tot ? brl(p[i]) : "–"}</td>
@@ -169,7 +197,9 @@ function desenhar(c) {
         <td><textarea data-f="acao" rows="2" placeholder="O que fazer e quem faz">${esc([r.acao, r.responsavel].filter(Boolean).join(" · "))}</textarea></td>
         <td><select data-f="status">${["planejado", "em andamento", "feito", "cancelado"].map((s) => `<option ${s === (r.status || "planejado") ? "selected" : ""}>${s}</option>`).join("")}</select></td></tr>`; }).join("")}
     </tbody></table></section>`;
+  if (ro) $("#app").querySelectorAll("tr[data-m] [data-f]").forEach((el) => { el.disabled = true; el.placeholder = ""; if (el.tagName === "TEXTAREA") el.style.resize = "none"; });
   $("#app").querySelectorAll("textarea").forEach((t) => { const fit = () => { t.style.height = "auto"; t.style.height = (t.scrollHeight + 2) + "px"; }; fit(); t.addEventListener("input", fit); });
+  if (ro) return;
   $("#fSalva").onclick = async () => {
     const up = { cliente: c.cliente, setor: $("#fSetor").value, base_mensal: $("#fBase").value === "" ? null : Number($("#fBase").value), crescimento: Number($("#fCres").value || 0), atualizado_em: new Date().toISOString() };
     const { error } = await sb.from("plan27_clientes").update(up).eq("cliente", c.cliente);
@@ -192,10 +222,18 @@ async function iniciar() {
   const { data: { session } } = await sb.auth.getSession();
   if (!session) { location.href = "/vitalagroenegocios/cliente/?volta=/vitalagroenegocios/planejamento/"; return; }
   const { data: perf } = await sb.from("perfis").select("papel").eq("user_id", session.user.id).maybeSingle();
-  if (!perf || !(perf.papel === "admin" || perf.papel === "equipe")) { $("#app").innerHTML = `<div class="card"><h2>Área da equipe Vital</h2><p><a class="btn" href="/vitalagroenegocios/cliente/">Voltar</a></p></div>`; $("#side").hidden = true; return; }
+  const equipe = !!perf && (perf.papel === "admin" || perf.papel === "equipe");
   const { data, error } = await sb.from("plan27_clientes").select("*").order("cliente");
   if (error) { $("#app").innerHTML = `<div class="card">Erro ao carregar: ${esc(error.message)}</div>`; return; }
   S.clientes = data || [];
+  if (!equipe) {
+    /* cliente: a RLS só devolve a(s) própria(s) empresa(s); sem visão geral nem edição */
+    S.ro = true; document.querySelector(".brandtxt span").textContent = "Projeção, sazonalidade e campanhas da sua empresa";
+    if (!S.clientes.length) { $("#side").hidden = true; $("#app").innerHTML = `<div class="card"><h2>Planejamento 2027</h2><p class="muted">Seu planejamento ainda está sendo preparado pela Vital. Assim que estiver pronto, ele aparece aqui.</p><p><a class="btn" href="/vitalagroenegocios/cliente/">Voltar</a></p></div>`; return; }
+    if (S.clientes.length === 1) { $("#side").hidden = true; document.querySelector(".lay").style.gridTemplateColumns = "minmax(0,1fr)"; }
+    else { $("#busca").hidden = true; }
+    abrir(S.clientes[0].cliente); return;
+  }
   $("#busca").oninput = lista;
   const alvo = decodeURIComponent((location.hash || "").slice(1));
   if (alvo && S.clientes.some((c) => c.cliente === alvo)) abrir(alvo); else geral();

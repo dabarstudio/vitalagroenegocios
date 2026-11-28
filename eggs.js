@@ -70,7 +70,7 @@ let bolha=null, toques=0, tT=null, idx=+(LS.get("vegg.i")||0);
 function fechaBolha(){ if (bolha){ bolha.remove(); bolha=null; } }
 function falar(){ const s=setor(); const extra=window.VITAL_EGG_EXTRA||[]; const L=[...extra, ...s.piadas]; const txt=L[idx%L.length]; idx++; LS.set("vegg.i", idx);
   fechaBolha(); bolha=document.createElement("div"); bolha.className="vegg-b"; bolha.setAttribute("role","status");
-  bolha.innerHTML=`<button class="vegg-x" type="button" aria-label="Esconder a mascote por 7 dias" title="Esconder por 7 dias">esconder ✕</button><b>${s.masc} ${s.nome} diz:</b><span></span><small>Toque de novo para outra… ou 5 vezes seguidas 😉</small><a href="/vitalagroenegocios/offline.html?jogar" target="_blank" rel="noopener" style="display:inline-block;margin-top:6px;font-weight:700;color:#00582F">🎮 Jogar com a Mimosa</a>`;
+  bolha.innerHTML=`<button class="vegg-x" type="button" aria-label="Esconder a mascote por 7 dias" title="Esconder por 7 dias">esconder ✕</button><b>${s.masc} ${s.nome} diz:</b><span></span><small>Toque de novo para outra… ou 5 vezes seguidas 😉</small><a href="/vitalagroenegocios/offline.html?jogar" target="_blank" rel="noopener" style="display:inline-block;margin-top:6px;font-weight:700;color:#00582F">🎮 Jogar Mimosa no Pasto</a>`;
   bolha.querySelector("span").textContent=txt; document.body.appendChild(bolha);
   bolha.querySelector(".vegg-x").onclick=()=>{ LS.set("vegg.off", String(Date.now()+7*864e5)); fechaBolha(); const m=document.querySelector(".vegg-m"); m&&m.remove(); document.body.classList.remove("vegg-on"); };
   /* a frase fica na tela até o próximo toque na mascote (sem troca automática) */ }

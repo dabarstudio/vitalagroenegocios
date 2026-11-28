@@ -31,6 +31,19 @@ ul{margin:4px 0 14px;padding-left:20px;color:var(--muted)}
 .volta{display:none;margin:12px 0 0;padding:12px 14px;border-radius:12px;background:#E6F4DF;border:1px solid var(--leaf);color:var(--brand);font-weight:700}
 .volta.on{display:block}
 .cod{font-size:.75rem;color:#8a978c;margin-top:14px;letter-spacing:.04em}
+.salva{display:none;margin-top:10px;padding:12px;border-radius:14px;background:#fff;border:1px solid var(--line)}
+.salva.on{display:block}.salva b{color:var(--brand)}
+.salva form{display:flex;gap:8px;margin-top:8px}.salva input{flex:1;min-width:0;min-height:46px;padding:8px 12px;border:1px solid var(--line);border-radius:12px;font:inherit;font-size:16px}
+.salva button{min-height:46px;padding:8px 16px;border-radius:12px;border:0;background:var(--brand);color:#fff;font:inherit;font-weight:800}
+.rank{margin-top:14px;padding:14px 16px;border-radius:16px;background:#fff;border:1px solid var(--line)}
+.rank h2{margin:0 0 8px;font-size:1.1rem;color:var(--brand)}
+.rank ol{margin:0;padding:0;list-style:none;counter-reset:r}
+.rank li{display:flex;align-items:center;gap:10px;padding:7px 0;border-top:1px solid #EEF2EC;counter-increment:r}
+.rank li:first-child{border-top:0}
+.rank li:before{content:counter(r);display:inline-grid;place-items:center;width:28px;height:28px;border-radius:50%;background:#E6F1E1;color:var(--brand);font-weight:900;font-size:.85rem;flex:none}
+.rank li:nth-child(1):before{content:"🥇";background:none;font-size:1.3rem}.rank li:nth-child(2):before{content:"🥈";background:none;font-size:1.3rem}.rank li:nth-child(3):before{content:"🥉";background:none;font-size:1.3rem}
+.rank li span{flex:1;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.rank li em{font-style:normal;font-family:ui-monospace,Menlo,Consolas,monospace;font-weight:800;color:var(--brand)}
+.rank li.eu span{color:var(--brand)}.rank small{color:var(--muted)}
 </style>
 </head>
 <body>
@@ -38,6 +51,9 @@ ul{margin:4px 0 14px;padding-left:20px;color:var(--muted)}
 <main><div class="box">
   <canvas id="c" aria-label="Jogo da Mimosa: toque ou aperte espaço para pular"></canvas>
   <div class="ctl" aria-hidden="true"><button class="pu" id="bPula" type="button">⬆ Pular</button><button class="ab" id="bAbx" type="button">⬇ Abaixar</button></div>
+  <div class="salva" id="salva"><b id="salvaTit">🏆 Novo recorde!</b> Coloque seu nome no ranking da Mimosa:
+    <form id="fSalva" autocomplete="off"><input id="nome" maxlength="20" placeholder="Seu nome" enterkeyhint="send" aria-label="Seu nome"><button type="submit">Salvar</button></form></div>
+  <section class="rank" id="rank"><h2>🏆 Ranking da Mimosa</h2><ol id="rankL"><li><span>Carregando…</span></li></ol><small id="rankS"></small></section>
   <div class="volta" id="volta" role="status">🎉 A internet voltou! <a href="#" id="recarrega" style="color:inherit">Toque aqui para continuar de onde parou.</a></div>
   <h1 id="tit">Sem internet por aqui. Bora jogar com a Mimosa?</h1>
   <p class="tecl"><b>Espaço</b>, <b>↑</b> ou toque na tela para pular. <b>↓</b> para abaixar.<br>Pule cercas, porteiras, cupinzeiros e fardos de feno… e abaixe para o urubu passar! 🐦</p>
@@ -57,7 +73,7 @@ const VERDE='#00582F',FOLHA='#79C25B',TXT='#18241B',CINZA='#8a978c';
 const LS={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
 const frases=["Caixa não é lucro, e lucro não é caixa! 🤫","Quem planta gestão colhe resultado! 🌱","Chuva no pasto, gado contente! 🌧️","Planilha sem fórmula é pasto sem cerca! 🐮","Muuu-ito bem! 🐄","Imposto em dia, Mimosa tranquila! ✅","Porteira aberta pra você! 🚪"];
 let hi=+(LS.get('mimosa_hi')||0),st,estado='inicio';
-function reset(){st={t:0,vel:6,pts:0,vy:0,y:0,abx:false,obs:[],nuv:[{x:W*.25,y:mob?60:40},{x:W*.7,y:mob?84:60}],grama:[],prox:60,fr:'',frT:0,marco:100,pisca:0,leg:0};
+function reset(){st={ini:Date.now(),t:0,vel:6,pts:0,vy:0,y:0,abx:false,obs:[],nuv:[{x:W*.25,y:mob?60:40},{x:W*.7,y:mob?84:60}],grama:[],prox:60,fr:'',frT:0,marco:100,pisca:0,leg:0};
   for(let i=0;i<40;i++)st.grama.push({x:Math.random()*W,y:G+4+Math.random()*24,w:2+Math.random()*6});}
 reset();
 // ---------- desenho ----------
@@ -149,7 +165,7 @@ function tick(){
     for(const o of st.obs)o.x-=st.vel*(o.k==='urubu'?1.15:1);
     st.obs=st.obs.filter(o=>o.x>-80);
     if(--st.prox<=0)novoObs();
-    {const h=st.obs.find(hit);if(h){st.mata=h.k;estado='fim';try{navigator.vibrate&&navigator.vibrate(120)}catch(e){};const p=Math.floor(st.pts);if(p>hi){hi=p;LS.set('mimosa_hi',hi);}}}
+    {const h=st.obs.find(hit);if(h){st.mata=h.k;estado='fim';try{navigator.vibrate&&navigator.vibrate(120)}catch(e){};const p=Math.floor(st.pts);if(p>hi){hi=p;LS.set('mimosa_hi',hi);}fimJogo();pinta();}}
   }
 }
 let last=0,acc=0;
@@ -159,11 +175,12 @@ function passo(ts){
   cena();requestAnimationFrame(passo);
 }
 function pula(){
-  if(estado==='inicio'){estado='jogando';return;}
-  if(estado==='fim'){reset();estado='jogando';return;}
+  if(estado==='inicio'){st.ini=Date.now();estado='jogando';return;}
+  if(estado==='fim'){if(document.activeElement===inNome)inNome.blur();reset();estado='jogando';return;}
   if(st.y===0){st.vy=13.2;}
 }
 addEventListener('keydown',e=>{
+  if(e.target&&/INPUT|TEXTAREA/.test(e.target.tagName))return;
   if([' ','ArrowUp','Spacebar'].includes(e.key)){e.preventDefault();pula();}
   if(e.key==='ArrowDown'){e.preventDefault();st.abx=true;}
 });
@@ -185,6 +202,33 @@ document.getElementById('tenta').onclick=vol;
 document.getElementById('recarrega').onclick=e=>{e.preventDefault();vol();};
 addEventListener('online',()=>{volta.classList.add('on');});
 if(location.search.indexOf('jogar')>=0){document.getElementById('tit').textContent='Bora jogar com a Mimosa? 🐄';document.querySelector('.cod').style.display='none';document.querySelector('ul').previousElementSibling.style.display='none';document.querySelector('ul').style.display='none';document.getElementById('tenta').textContent='Voltar ao site';document.getElementById('tenta').onclick=()=>location.href='/vitalagroenegocios/';}
+
+// ---------- ranking ----------
+const SB='https://ixwhkwbrhcdhxzpdqhbd.supabase.co/rest/v1/rpc/',KEY='sb_publishable_Hgesd1C8xHT9I9S9o8h2qg_kSFtDdZ7';
+const rpc=(f,b)=>fetch(SB+f,{method:'POST',headers:{apikey:KEY,'Content-Type':'application/json'},body:JSON.stringify(b||{})}).then(r=>{if(!r.ok)throw 0;return r.json();});
+const rankL=document.getElementById('rankL'),rankS=document.getElementById('rankS'),salva=document.getElementById('salva'),inNome=document.getElementById('nome');
+let top=[],ultimo=null;
+const esc=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const fmt=n=>Number(n).toLocaleString('pt-BR');
+function pinta(){
+  const eu=(LS.get('mimosa_nome')||'').toLowerCase();
+  rankL.innerHTML=top.length?top.map(r=>`<li class="${r.nome.toLowerCase()===eu?'eu':''}"><span>${esc(r.nome)}</span><em>${fmt(r.pontos)}</em></li>`).join(''):'<li><span>Ninguém no ranking ainda. Seja o primeiro! 🐄</span></li>';
+  rankS.textContent='Seu recorde neste aparelho: '+fmt(hi)+' pontos';
+}
+function carrega(){rpc('mimosa_top',{p_lim:10}).then(d=>{top=d||[];pinta();}).catch(()=>{rankL.innerHTML='<li><span>O ranking aparece quando a internet voltar. 📶</span></li>';rankS.textContent='Seu recorde neste aparelho: '+fmt(hi)+' pontos';});}
+function fimJogo(){
+  const p=Math.floor(st.pts),dur=Math.max(1,Math.round((Date.now()-st.ini)/1000));
+  ultimo={p,dur};
+  const entra=p>=50&&(top.length<10||p>(top[top.length-1]||{pontos:0}).pontos);
+  if(entra&&navigator.onLine){document.getElementById('salvaTit').textContent=(top.length&&p>top[0].pontos)?'🥇 Você é o novo líder!':'🏆 Você entrou no ranking!';inNome.value=LS.get('mimosa_nome')||'';salva.classList.add('on');}
+}
+document.getElementById('fSalva').addEventListener('submit',e=>{
+  e.preventDefault();const n=inNome.value.trim();if(n.length<2||!ultimo){inNome.focus();return;}
+  LS.set('mimosa_nome',n);const b=e.target.querySelector('button');b.disabled=true;b.textContent='Salvando…';
+  rpc('mimosa_registrar',{p_nome:n,p_pontos:ultimo.p,p_duracao:ultimo.dur}).then(r=>{salva.classList.remove('on');ultimo=null;carrega();}).catch(()=>{b.textContent='Tentar de novo';}).finally(()=>{b.disabled=false;if(b.textContent==='Salvando…')b.textContent='Salvar';});
+});
+addEventListener('online',carrega);
+carrega();
 cena();requestAnimationFrame(passo);
 })();
 </script>

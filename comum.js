@@ -2,6 +2,18 @@
 (function () {
   "use strict";
   try { if ("serviceWorker" in navigator) addEventListener("load", function () { navigator.serviceWorker.register("/vitalagroenegocios/sw.js", { scope: "/vitalagroenegocios/" }).catch(function () {}); }); } catch (_) {}
+  try {
+    var fw = document.querySelector("footer .wrap");
+    if (fw && !document.querySelector(".mimosa-tz")) {
+      var tz = document.createElement("a"); tz.className = "mimosa-tz"; tz.href = "/vitalagroenegocios/offline.html?jogar";
+      tz.setAttribute("style", "display:inline-flex;align-items:center;gap:8px;width:max-content;max-width:100%;margin:0 0 10px;padding:6px 12px;border-radius:999px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.16);color:#d9ecd0;font-size:.8rem;text-decoration:none;line-height:1.3");
+      tz.innerHTML = '<span aria-hidden="true">🐄</span><span class="mimosa-tx">Pausa no pasto? Ajude a Mimosa a pular a cerca →</span>';
+      fw.insertBefore(tz, fw.firstChild);
+      var cfg = window.VITAL_CONFIG || { supabaseUrl: "https://ixwhkwbrhcdhxzpdqhbd.supabase.co", supabaseAnonKey: "sb_publishable_Hgesd1C8xHT9I9S9o8h2qg_kSFtDdZ7" };
+      if (window.fetch) fetch(cfg.supabaseUrl + "/rest/v1/rpc/mimosa_top", { method: "POST", headers: { apikey: cfg.supabaseAnonKey, "Content-Type": "application/json" }, body: '{"p_lim":1}' })
+        .then(function (r) { return r.ok ? r.json() : []; }).then(function (d) { if (d && d[0]) { var t = tz.querySelector(".mimosa-tx"); t.textContent = "Recorde da Mimosa: " + Number(d[0].pontos).toLocaleString("pt-BR") + " pts (" + d[0].nome + "). Consegue bater? →"; } }).catch(function () {});
+    }
+  } catch (_) {}
   try { var fc = document.querySelector("footer .fcols > div:last-child"); if (fc && !fc.querySelector(".jogo-mimosa")) { var a = document.createElement("a"); a.className = "jogo-mimosa"; a.href = "/vitalagroenegocios/offline.html?jogar"; a.textContent = "🐄 Jogar com a Mimosa"; fc.appendChild(a); } } catch (_) {}
   try { document.querySelectorAll(".ano").forEach(function (e) { e.textContent = new Date().getFullYear(); }); } catch (_) {}
   var m = document.querySelector(".menu");

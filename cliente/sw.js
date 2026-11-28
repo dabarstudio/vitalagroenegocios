@@ -1,5 +1,5 @@
 // Service worker mínimo: permite instalar a Área do cliente como app. Não guarda cópia das páginas (sempre busca a versão nova).
-const OFF = "/vitalagroenegocios/offline.html", CACHE = "vital-offline-v3";
+const OFF = "/vitalagroenegocios/offline.html", CACHE = "vital-offline-v4";
 self.addEventListener("install", (e) => { e.waitUntil(caches.open(CACHE).then((c) => c.add(OFF)).catch(() => {})); self.skipWaiting(); });
 self.addEventListener("activate", (e) => e.waitUntil(self.clients.claim()));
 self.addEventListener("fetch", (e) => {

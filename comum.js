@@ -2,6 +2,7 @@
 (function () {
   "use strict";
   try { if ("serviceWorker" in navigator) addEventListener("load", function () { navigator.serviceWorker.register("/vitalagroenegocios/sw.js", { scope: "/vitalagroenegocios/" }).catch(function () {}); }); } catch (_) {}
+  try { var fc = document.querySelector("footer .fcols > div:last-child"); if (fc && !fc.querySelector(".jogo-mimosa")) { var a = document.createElement("a"); a.className = "jogo-mimosa"; a.href = "/vitalagroenegocios/offline.html?jogar"; a.textContent = "🐄 Jogar com a Mimosa"; fc.appendChild(a); } } catch (_) {}
   try { document.querySelectorAll(".ano").forEach(function (e) { e.textContent = new Date().getFullYear(); }); } catch (_) {}
   var m = document.querySelector(".menu");
   if (m) {

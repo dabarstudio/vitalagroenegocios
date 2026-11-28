@@ -1,6 +1,7 @@
 /* Vital · scripts comuns do site (menu, ano, Radar) */
 (function () {
   "use strict";
+  try { if ("serviceWorker" in navigator) addEventListener("load", function () { navigator.serviceWorker.register("/vitalagroenegocios/sw.js", { scope: "/vitalagroenegocios/" }).catch(function () {}); }); } catch (_) {}
   try { document.querySelectorAll(".ano").forEach(function (e) { e.textContent = new Date().getFullYear(); }); } catch (_) {}
   var m = document.querySelector(".menu");
   if (m) {

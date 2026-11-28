@@ -1,0 +1,167 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sem internet · Vital Agro &amp; Negócios</title>
+<meta name="robots" content="noindex">
+<style>
+:root{--bg:#F3F6F1;--surface:#fff;--line:#D3DECD;--fg:#18241B;--muted:#57665A;--brand:#00582F;--leaf:#79C25B}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+body{min-height:100vh;display:flex;flex-direction:column}
+header{padding:14px 16px;display:flex;align-items:center;gap:10px;font-weight:900;color:var(--brand)}
+header b{display:inline-grid;place-items:center;width:40px;height:40px;border-radius:50%;background:var(--brand);color:#fff;font-size:22px}
+header span{line-height:1.05}header small{display:block;font-weight:700;color:var(--leaf);font-size:.72rem;letter-spacing:.06em}
+main{flex:1;display:flex;justify-content:center;padding:8px 16px 24px}
+.box{width:100%;max-width:820px}
+canvas{display:block;width:100%;height:auto;background:var(--surface);border:1px solid var(--line);border-radius:16px;touch-action:manipulation;cursor:pointer}
+h1{font-size:clamp(20px,5vw,28px);margin:18px 0 6px}
+p{margin:0 0 6px;color:var(--muted)}
+ul{margin:4px 0 14px;padding-left:20px;color:var(--muted)}
+.bts{display:flex;gap:10px;flex-wrap:wrap;margin-top:8px}
+.bts button,.bts a{display:inline-flex;align-items:center;min-height:44px;padding:10px 18px;border-radius:12px;font:inherit;font-weight:700;text-decoration:none;border:1px solid var(--brand);cursor:pointer}
+.p{background:var(--brand);color:#fff}.s{background:var(--surface);color:var(--brand)}
+.volta{display:none;margin:12px 0 0;padding:12px 14px;border-radius:12px;background:#E6F4DF;border:1px solid var(--leaf);color:var(--brand);font-weight:700}
+.volta.on{display:block}
+.cod{font-size:.75rem;color:#8a978c;margin-top:14px;letter-spacing:.04em}
+</style>
+</head>
+<body>
+<header><b>V</b><span>Vital<small>AGRO &amp; NEGÓCIOS</small></span></header>
+<main><div class="box">
+  <canvas id="c" width="800" height="220" aria-label="Jogo da Mimosa: toque ou aperte espaço para pular"></canvas>
+  <div class="volta" id="volta" role="status">🎉 A internet voltou! <a href="#" id="recarrega" style="color:inherit">Toque aqui para continuar de onde parou.</a></div>
+  <h1 id="tit">Sem internet por aqui. Bora jogar com a Mimosa?</h1>
+  <p><b>Espaço</b>, <b>↑</b> ou toque na tela para pular. <b>↓</b> para abaixar.<br>Desvie dos cupinzeiros, da cerca, dos boletos voando… e do Leão da Receita! 🦁</p>
+  <p style="margin-top:12px">Enquanto isso, tente:</p>
+  <ul><li>Verificar o Wi-Fi ou os dados móveis</li><li>Desligar e ligar o modo avião</li><li>Conectar à rede novamente</li></ul>
+  <div class="bts"><button class="p" id="tenta">Tentar de novo</button></div>
+  <div class="cod">SEM_SINAL_NA_PORTEIRA</div>
+</div></main>
+<script>
+(function(){
+const cv=document.getElementById('c'),x=cv.getContext('2d');
+const W=800,H=220,G=182; // chão
+const VERDE='#00582F',FOLHA='#79C25B',TXT='#18241B',CINZA='#8a978c';
+const LS={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
+const frases=["Caixa não é lucro, e lucro não é caixa! 🤫","Quem planta gestão colhe resultado! 🌱","O Leão ruge, mas aqui ele não morde! 🦁","Planilha sem fórmula é pasto sem cerca! 🐮","Muuu-ito bem! 🐄","Imposto em dia, Mimosa tranquila! ✅","Porteira aberta pra você! 🚪"];
+let hi=+(LS.get('mimosa_hi')||0),st,estado='inicio';
+function reset(){st={t:0,vel:6,pts:0,vy:0,y:0,abx:false,obs:[],nuv:[{x:200,y:40},{x:560,y:60}],grama:[],prox:60,fr:'',frT:0,marco:100,pisca:0,leg:0};
+  for(let i=0;i<40;i++)st.grama.push({x:Math.random()*W,y:G+4+Math.random()*24,w:2+Math.random()*6});}
+reset();
+// ---------- desenho ----------
+function rr(a,b,w,h,r,f){x.beginPath();x.roundRect?x.roundRect(a,b,w,h,r):x.rect(a,b,w,h);x.fillStyle=f;x.fill();}
+function vaca(px,py,abx,leg,morta){
+  x.save();x.translate(px,py);
+  const bh=abx?26:32,by=abx?-38:-50;
+  // pernas
+  const pern=(lx,ph)=>{const o=morta?0:Math.sin(leg+ph)*6;rr(lx+o/2,by+bh-4,8,(abx?14:22),3,VERDE);rr(lx+o/2-1,by+bh+(abx?8:16),10,5,2,TXT);};
+  pern(6,0);pern(16,Math.PI);pern(40,Math.PI);pern(50,0);
+  // rabo
+  x.strokeStyle=VERDE;x.lineWidth=3;x.beginPath();x.moveTo(2,by+6);x.quadraticCurveTo(-10,by+(morta?20:10+Math.sin(leg)*4),-6,by+22);x.stroke();
+  // corpo
+  rr(0,by,64,bh,12,'#fff');x.lineWidth=3;x.strokeStyle=VERDE;x.stroke();
+  // manchas
+  x.fillStyle=VERDE;x.beginPath();x.ellipse(18,by+10,10,7,.3,0,7);x.fill();x.beginPath();x.ellipse(44,by+bh-9,9,6,-.2,0,7);x.fill();
+  // cabeça
+  const hx=abx?60:56,hy=abx?by-2:by-16;
+  rr(hx,hy,30,28,9,'#fff');x.stroke();
+  rr(hx+14,hy+14,20,16,7,'#F7B7C4');x.stroke();
+  x.fillStyle='#8a3b4c';x.fillRect(hx+20,hy+19,3,4);x.fillRect(hx+27,hy+19,3,4);
+  // chifre e orelha
+  x.fillStyle='#E9DFC6';x.beginPath();x.moveTo(hx+6,hy+2);x.lineTo(hx+2,hy-8);x.lineTo(hx+11,hy+1);x.fill();
+  x.fillStyle=VERDE;x.beginPath();x.ellipse(hx-3,hy+8,7,4,-.5,0,7);x.fill();
+  // olho
+  if(morta){x.strokeStyle=TXT;x.lineWidth=2;x.beginPath();x.moveTo(hx+9,hy+5);x.lineTo(hx+15,hy+11);x.moveTo(hx+15,hy+5);x.lineTo(hx+9,hy+11);x.stroke();}
+  else{x.fillStyle=TXT;x.beginPath();x.arc(hx+13,hy+8,3.2,0,7);x.fill();x.fillStyle='#fff';x.fillRect(hx+13,hy+6,1.5,1.5);}
+  // sino
+  x.fillStyle='#F5C518';x.beginPath();x.arc(hx+4,hy+28,4,0,7);x.fill();
+  x.restore();
+}
+const TIPOS={
+  cupim:{w:30,h:40,y:0,d(o){x.fillStyle='#A0703F';x.beginPath();x.moveTo(o.x,G);x.quadraticCurveTo(o.x+4,G-o.h,o.x+o.w/2,G-o.h);x.quadraticCurveTo(o.x+o.w-4,G-o.h,o.x+o.w,G);x.fill();x.fillStyle='#7d5530';for(let i=0;i<4;i++)x.fillRect(o.x+7+i*5,G-o.h*0.3-i*6,3,3);}},
+  cupim2:{w:52,h:46,y:0,d(o){TIPOS.cupim.d({x:o.x,w:28,h:46});TIPOS.cupim.d({x:o.x+22,w:30,h:32});}},
+  cerca:{w:54,h:36,y:0,d(o){x.fillStyle='#8B5A2B';for(const p of [0,24,48])x.fillRect(o.x+p,G-o.h,6,o.h);x.fillRect(o.x,G-o.h+6,54,5);x.fillRect(o.x,G-o.h+20,54,5);}},
+  boleto:{w:44,h:26,y:1,d(o){const b=Math.sin(st.t/6)*3;rr(o.x,o.yy+b,44,26,4,'#fff');x.strokeStyle=VERDE;x.lineWidth=2;x.stroke();x.fillStyle=TXT;for(let i=0;i<9;i++)x.fillRect(o.x+5+i*4,o.yy+b+12,i%3?2:3,10);x.fillStyle='#E0262B';x.font='bold 8px system-ui';x.fillText('VENCIDO',o.x+6,o.yy+b+9);
+    x.fillStyle='#fff';x.globalAlpha=.8;const a=Math.sin(st.t/3)*6;x.beginPath();x.ellipse(o.x+22,o.yy+b-2-a/3,12,4+a/2,0,0,7);x.fill();x.globalAlpha=1;}},
+  leao:{w:56,h:44,y:0,d(o){const c='#E39B2D';x.fillStyle='#B8661B';x.beginPath();x.arc(o.x+18,G-28,20,0,7);x.fill();rr(o.x+14,G-34,42,22,10,c);x.fillStyle=c;x.beginPath();x.arc(o.x+18,G-28,13,0,7);x.fill();
+    for(const lx of [18,30,44,52])rr(o.x+lx,G-16,6,16,2,c);x.fillStyle=TXT;x.beginPath();x.arc(o.x+13,G-31,2.2,0,7);x.fill();x.fillRect(o.x+8,G-24,6,2);
+    x.fillStyle='#fff';x.font='bold 9px system-ui';x.fillText('RFB',o.x+28,G-20);}}
+};
+function novoObs(){
+  const p=st.pts,op=['cupim','cupim','cupim2','cerca'];if(p>250)op.push('boleto','boleto');if(p>450)op.push('leao');
+  const k=op[Math.floor(Math.random()*op.length)],T=TIPOS[k],o={k,x:W+10,w:T.w,h:T.h};
+  if(T.y){o.yy=[G-34,G-62,G-92][Math.floor(Math.random()*3)];}
+  st.obs.push(o);st.prox=Math.max(38,(70+Math.random()*60)-st.vel*2.2);
+}
+function hit(o){ // caixa da vaca
+  const ab=st.abx&&st.y===0;const vx=64,vw=ab?84:80,vtop=G-st.y-(ab?44:66),vbot=G-st.y;
+  const ox=o.x+4,ow=o.w-8,otop=o.yy!=null?o.yy+4:G-o.h+4,obot=o.yy!=null?o.yy+24:G;
+  return vx+8<ox+ow&&vx+vw-6>ox&&vtop+6<obot&&vbot>otop;
+}
+function cena(){
+  x.clearRect(0,0,W,H);
+  // sol e nuvens
+  x.fillStyle='#FFF4C2';x.beginPath();x.arc(720,46,22,0,7);x.fill();
+  x.fillStyle='#E4ECE0';for(const n of st.nuv){x.beginPath();x.arc(n.x,n.y,12,0,7);x.arc(n.x+16,n.y-6,15,0,7);x.arc(n.x+34,n.y,12,0,7);x.fill();}
+  // morros
+  x.fillStyle='#E6F1E1';x.beginPath();x.moveTo(0,G);for(let i=0;i<=W;i+=20)x.lineTo(i,G-30-Math.sin((i+st.t*1)/90)*16);x.lineTo(W,G);x.fill();
+  // chão
+  x.fillStyle=FOLHA;x.fillRect(0,G,W,3);x.fillStyle='#BFD9B2';for(const g of st.grama)x.fillRect(g.x,g.y,g.w,2);
+  for(const o of st.obs)TIPOS[o.k].d(o);
+  vaca(70,G-st.y,st.abx&&st.y===0,st.leg,estado==='fim');
+  // placar
+  x.font='bold 18px ui-monospace,Menlo,Consolas,monospace';x.textAlign='right';
+  const pts=String(Math.floor(st.pts)).padStart(5,'0');
+  x.fillStyle=CINZA;x.fillText('RECORDE '+String(hi).padStart(5,'0'),W-110,30);
+  x.fillStyle=(st.pisca>0&&Math.floor(st.pisca/6)%2)?FOLHA:VERDE;x.fillText(pts,W-20,30);
+  x.textAlign='left';
+  if(st.frT>0){x.font='bold 16px system-ui';x.fillStyle=VERDE;x.globalAlpha=Math.min(1,st.frT/20);x.fillText(st.fr,20,30);x.globalAlpha=1;}
+  if(estado!=='jogando'){
+    x.textAlign='center';x.fillStyle='rgba(255,255,255,.75)';x.fillRect(W/2-230,62,460,70);
+    x.fillStyle=VERDE;x.font='900 24px system-ui';
+    x.fillText(estado==='inicio'?'🐄 Toque ou aperte espaço para jogar':({cupim:'A Mimosa tropeçou no cupinzeiro! 🐜',cupim2:'A Mimosa tropeçou no cupinzeiro! 🐜',cerca:'A Mimosa enroscou na cerca! 🪵',boleto:'Um boleto vencido acertou a Mimosa! 🧾',leao:'O Leão da Receita pegou a Mimosa! 🦁'})[st.mata]||'Fim de jogo!',W/2,92);
+    x.font='600 15px system-ui';x.fillStyle=TXT;
+    x.fillText(estado==='inicio'?'Ajude a Mimosa a atravessar o pasto':'Toque para tentar de novo · Com a Vital, o Leão não morde 😉',W/2,118);x.textAlign='left';
+  }
+}
+function passo(){
+  if(estado==='jogando'){
+    st.t++;st.vel=Math.min(15,6+st.t/650);st.pts+=st.vel/12;st.leg+=st.vel/22;
+    if(st.pts>=st.marco){st.marco+=100;st.pisca=40;st.fr=frases[Math.floor(Math.random()*frases.length)];st.frT=150;}
+    if(st.pisca>0)st.pisca--;if(st.frT>0)st.frT--;
+    st.vy-=0.75;st.y=Math.max(0,st.y+st.vy);if(st.y===0)st.vy=0;
+    if(st.abx&&st.y>0)st.vy-=1.2;
+    for(const n of st.nuv){n.x-=st.vel*0.15;if(n.x<-60){n.x=W+Math.random()*100;n.y=30+Math.random()*40;}}
+    for(const g of st.grama){g.x-=st.vel;if(g.x<-8)g.x=W+Math.random()*20;}
+    for(const o of st.obs)o.x-=st.vel*(o.k==='leao'?1.25:o.k==='boleto'?1.1:1);
+    st.obs=st.obs.filter(o=>o.x>-80);
+    if(--st.prox<=0)novoObs();
+    {const h=st.obs.find(hit);if(h){st.mata=h.k;estado='fim';const p=Math.floor(st.pts);if(p>hi){hi=p;LS.set('mimosa_hi',hi);}}}
+  }
+  cena();requestAnimationFrame(passo);
+}
+function pula(){
+  if(estado==='inicio'){estado='jogando';return;}
+  if(estado==='fim'){reset();estado='jogando';return;}
+  if(st.y===0){st.vy=13.2;}
+}
+addEventListener('keydown',e=>{
+  if([' ','ArrowUp','Spacebar'].includes(e.key)){e.preventDefault();pula();}
+  if(e.key==='ArrowDown'){e.preventDefault();st.abx=true;}
+});
+addEventListener('keyup',e=>{if(e.key==='ArrowDown')st.abx=false;});
+cv.addEventListener('pointerdown',e=>{e.preventDefault();pula();});
+// internet voltou?
+const volta=document.getElementById('volta');
+const vol=()=>location.reload();
+document.getElementById('tenta').onclick=vol;
+document.getElementById('recarrega').onclick=e=>{e.preventDefault();vol();};
+addEventListener('online',()=>{volta.classList.add('on');});
+if(location.search.indexOf('jogar')>=0){document.getElementById('tit').textContent='Bora jogar com a Mimosa? 🐄';document.querySelector('.cod').style.display='none';document.querySelector('ul').previousElementSibling.style.display='none';document.querySelector('ul').style.display='none';document.getElementById('tenta').textContent='Voltar ao site';document.getElementById('tenta').onclick=()=>location.href='/vitalagroenegocios/';}
+cena();requestAnimationFrame(passo);
+})();
+</script>
+</body>
+</html>

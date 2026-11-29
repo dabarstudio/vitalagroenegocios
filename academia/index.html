@@ -213,6 +213,48 @@ main{padding-block:24px 48px}
 .modo:hover{border-color:var(--brand)}
 .modo .ic{font:700 .72rem var(--mono);color:var(--brand);letter-spacing:.06em}
 
+/* lúdico */
+.selo{flex-direction:column;gap:0;width:86px;height:86px;background:radial-gradient(circle at 30% 30%,#FFFFFF,var(--surface-2))}
+.selo span{font-size:2.4rem;line-height:1}
+.selo small{font:600 .68rem var(--body);color:var(--muted);text-transform:uppercase;letter-spacing:.06em}
+.heroc{background:linear-gradient(135deg,var(--surface) 55%,var(--ok-bg))}
+.barra.grossa{height:14px}
+.barra.ouro i{background:linear-gradient(90deg,var(--gold),#F2C062)}
+.kpi{position:relative}
+.kpi em{font-style:normal;font-size:1.3rem;line-height:1}
+.kpi.fogo{background:var(--gold-bg)}
+.meta{background:var(--surface-2);border-radius:12px;padding:10px 12px;display:flex;flex-direction:column;gap:8px}
+.btn.big{padding:11px 16px;font-size:1rem;border-radius:12px}
+.btn.primary:not(:disabled):hover{transform:translateY(-1px);box-shadow:0 4px 12px rgba(0,88,47,.25)}
+.badges{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:10px}
+.badge{display:flex;flex-direction:column;align-items:center;text-align:center;gap:2px;padding:12px 8px;border-radius:14px;background:var(--surface-2);opacity:.55;filter:grayscale(1)}
+.badge.on{opacity:1;filter:none;background:var(--gold-bg);border:2px solid var(--gold)}
+.badge span{font-size:2rem;line-height:1.1}
+.badge b{font-size:.85rem}
+.badge small{font-size:.72rem;color:var(--muted)}
+.tcab{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.temo{width:48px;height:48px;border-radius:14px;display:grid;place-items:center;font-size:1.7rem;background:var(--surface-2);margin-right:auto}
+.trilha{transition:transform .15s}
+.trilha:hover{transform:translateY(-3px)}
+.memo{font-size:1.4rem}
+.big-emo{font-size:2.4rem;line-height:1}
+.cx-emo{display:block;font-size:1.4rem}
+.op{display:flex;gap:10px;align-items:center}
+.op .letra{flex:none;width:28px;height:28px;border-radius:50%;display:grid;place-items:center;background:var(--surface-2);font-weight:700;font-size:.85rem}
+.op.certa .letra{background:var(--ok);color:#fff} .op.errada .letra{background:var(--bad);color:#fff}
+.fb{font-weight:600;border-radius:10px;padding:10px 12px}
+.fb.ok{background:var(--ok-bg);color:var(--ok)} .fb.no{background:var(--bad-bg);color:var(--bad)}
+.flash{border:3px solid var(--leaf);border-radius:20px}
+.flash.virou{animation:virar .45s ease}
+@keyframes virar{0%{transform:perspective(800px) rotateY(0)}50%{transform:perspective(800px) rotateY(90deg)}100%{transform:perspective(800px) rotateY(0)}}
+.fim .estrelas{font-size:2.6rem;letter-spacing:.2em;color:var(--gold)}
+.fim .q{font-size:2rem;color:var(--brand)}
+.festa{position:fixed;inset:0;pointer-events:none;z-index:50;overflow:hidden}
+.festa span{position:absolute;top:-40px;animation:cair 2.6s ease-in forwards}
+@keyframes cair{to{transform:translateY(110vh) rotate(540deg);opacity:.2}}
+.tec h3{font-size:1.1rem}
+@media (prefers-reduced-motion:reduce){.flash.virou{animation:none}.trilha:hover,.btn.primary:hover{transform:none}}
+
 /* técnicas */
 .tecs{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:14px}
 .tec{display:flex;flex-direction:column;gap:8px}
@@ -270,18 +312,21 @@ const sb = (window.supabase && CFG.supabaseUrl) ? window.supabase.createClient(C
 const APP_URL = location.origin + "/vitalagroenegocios/academia/";
 const BUCKET = "academia";
 
-const NIVEIS = [[0,"Semente"],[100,"Broto"],[300,"Muda"],[600,"Lavoura"],[1000,"Colheita"],[1600,"Safra recorde"],[2500,"Celeiro cheio"]];
+const NIVEIS = [[0,"Semente","🌱"],[100,"Broto","🌿"],[300,"Muda","🪴"],[600,"Lavoura","🌾"],[1000,"Colheita","🚜"],[1600,"Safra recorde","🏆"],[2500,"Celeiro cheio","🏛️"]];
+const CX_EMO = ["🌱","🌿","🪴","🌾","🏆"];
+const TIPO_EMO = {MBA:"🎓","Pós-graduação":"🎓","Graduação":"📘","Curso":"📚","Educação continuada":"🧠"};
+const META_DIA = 30;
 const INTERVALO = [1,2,4,7,15]; // dias até a próxima revisão por caixa (Leitner)
-const TIPOS = {audio:"Áudio",pdf:"PDF",planilha:"Planilha",documento:"Documento",apresentacao:"Slides",mapa:"Mapa",texto:"Texto",link:"Link",outro:"Arquivo"};
+const TIPOS = {audio:"🎧 Áudio",pdf:"📄 PDF",planilha:"📊 Planilha",documento:"📝 Doc",apresentacao:"📽️ Slides",mapa:"🧠 Mapa",texto:"📖 Texto",link:"🔗 Link",outro:"📁 Arquivo"};
 
 const S = { user:null, perfil:null, socio:false, trilhas:[], modulos:[], materiais:[], cards:[], prog:new Set(), rev:new Map(), rank:[], trilhaAtual:null };
 
 /* ===== abas ===== */
-const ABAS = [["inicio","Início"],["estudar","Estudar"],["tecnicas","Como estudar"],["cadastrar","Cadastrar"]];
+const ABAS = [["inicio","🏠 Início"],["estudar","🎮 Estudar"],["tecnicas","💡 Como estudar"],["cadastrar","➕ Cadastrar"]];
 let cur = "login";
 function renderTabs(){
-  const h = S.user ? ABAS.map(([k,l])=>`<button class="tab" role="tab" data-tab="${k}" aria-selected="${cur===k||(cur==="trilha"&&k==="inicio")}">${l}</button>`).join("") + `<button class="tab" data-sair="1">Sair</button>` : "";
-  $("#tabsTop").innerHTML = h.replace('<button class="tab" data-sair','<a class="tab" href="/vitalagroenegocios/cliente/" title="Voltar à Área Vital">Área Vital</a><button class="tab" data-sair'); $("#tabsBottom").innerHTML = h;
+  const h = S.user ? ABAS.map(([k,l])=>`<button class="tab" role="tab" data-tab="${k}" aria-selected="${cur===k||(cur==="trilha"&&k==="inicio")}">${l}</button>`).join("") + `<button class="tab" data-sair="1">🚪 Sair</button>` : "";
+  $("#tabsTop").innerHTML = h.replace('<button class="tab" data-sair','<a class="tab" href="/vitalagroenegocios/cliente/" title="Voltar à Área Vital">↩️ Área Vital</a><button class="tab" data-sair'); $("#tabsBottom").innerHTML = h;
 }
 function go(k, arg){
   if (!S.user) k = "login";
@@ -351,25 +396,48 @@ async function sair(){ await sb.auth.signOut().catch(()=>{}); S.user=null; go("l
 
 /* ===== dados ===== */
 async function carregar(){
-  const [t,m,ma,c,p,r,rk] = await Promise.all([
+  const [t,m,ma,c,p,r,rk,at] = await Promise.all([
     sb.from("aca_trilhas").select("*").order("ordem").order("criado_em"),
     sb.from("aca_modulos").select("*").order("ordem").order("criado_em"),
     sb.from("aca_materiais").select("id,modulo_id,titulo,tipo,arquivo,url,conteudo,duracao_min,tamanho,ordem,tema,criado_por,criado_em").order("ordem").order("criado_em"),
     sb.from("aca_cards").select("*").order("ordem"),
     sb.from("aca_progresso").select("material_id").eq("user_id", S.user.id),
     sb.from("aca_revisoes").select("*").eq("user_id", S.user.id),
-    sb.rpc("aca_ranking")
+    sb.rpc("aca_ranking"),
+    sb.from("aca_atividade").select("tipo,pontos,criado_em").eq("user_id", S.user.id)
   ]);
   for (const x of [t,m,ma,c,p,r]) if (x.error) { toast("Não foi possível carregar: "+x.error.message); break; }
   S.trilhas=t.data||[]; S.modulos=m.data||[]; S.materiais=ma.data||[]; S.cards=c.data||[];
-  S.prog=new Set((p.data||[]).map(x=>x.material_id)); S.rev=new Map((r.data||[]).map(x=>[x.card_id,x])); S.rank=rk.data||[];
+  S.prog=new Set((p.data||[]).map(x=>x.material_id)); S.rev=new Map((r.data||[]).map(x=>[x.card_id,x])); S.rank=rk.data||[]; S.ativ=at.data||[];
 }
 async function recarregarRanking(){ const {data}=await sb.rpc("aca_ranking"); if (data) S.rank=data; }
-async function pontuar(tipo, pontos, ref=null){ if (pontos<=0) return; await sb.from("aca_atividade").insert({user_id:S.user.id, tipo, pontos:Math.min(100,pontos), ref}); }
+async function pontuar(tipo, pontos, ref=null){ if (pontos<=0) return; const reg={user_id:S.user.id, tipo, pontos:Math.min(100,pontos), ref}; await sb.from("aca_atividade").insert(reg); (S.ativ=S.ativ||[]).push({...reg, criado_em:new Date().toISOString()}); }
+const ptsHoje = () => (S.ativ||[]).filter(a=>{ const d=new Date(a.criado_em); d.setMinutes(d.getMinutes()-d.getTimezoneOffset()); return d.toISOString().slice(0,10)===hoje(); }).reduce((s,a)=>s+a.pontos,0);
+function conquistas(eu){
+  const feitos = S.materiais.filter(x=>S.prog.has(x.id));
+  const revs = [...S.rev.values()].reduce((s,r)=>s+r.acertos+r.erros,0);
+  const trilhaOk = S.trilhas.some(t=>{ const ms=modsDa(t.id).flatMap(m=>matsDo(m.id)); return ms.length && ms.every(x=>S.prog.has(x.id)); });
+  return [
+    ["🌱","Primeiro passo","Fez a primeira atividade", (S.ativ||[]).length>0],
+    ["🎧","Ouvinte","Concluiu 3 áudios", feitos.filter(x=>x.tipo==="audio").length>=3],
+    ["🗺️","Cartógrafo","Concluiu 3 mapas", feitos.filter(x=>x.tipo==="mapa").length>=3],
+    ["🐘","Memória de elefante","Revisou 50 cards", revs>=50],
+    ["⚡","Quiz perfeito","Acertou 10 de 10", (S.ativ||[]).some(a=>a.tipo==="quiz"&&a.pontos>=60)],
+    ["🔥","Em chamas","3 dias seguidos", (eu?.sequencia||0)>=3],
+    ["📦","Alimentador","Cadastrou material ou card", (S.ativ||[]).some(a=>a.tipo==="cadastro")],
+    ["🌾","Colheita","Concluiu uma trilha", trilhaOk]];
+}
+function festa(){
+  if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  const box=document.createElement("div"); box.className="festa"; box.setAttribute("aria-hidden","true");
+  const E=["🎉","⭐","🌾","🏆","✨","🌱"];
+  for(let i=0;i<28;i++){ const sp=document.createElement("span"); sp.textContent=E[i%E.length]; sp.style.left=Math.random()*100+"%"; sp.style.animationDelay=(Math.random()*.6)+"s"; sp.style.fontSize=(18+Math.random()*18)+"px"; box.appendChild(sp); }
+  document.body.appendChild(box); setTimeout(()=>box.remove(),3200);
+}
 const modsDa = tid => S.modulos.filter(m=>m.trilha_id===tid);
 const matsDo = mid => S.materiais.filter(x=>x.modulo_id===mid);
 const cardsDo = mid => S.cards.filter(x=>x.modulo_id===mid);
-function nivelDe(xp){ let i=0; while(i+1<NIVEIS.length && xp>=NIVEIS[i+1][0]) i++; const ini=NIVEIS[i][0], fim=NIVEIS[i+1]?.[0]; return {n:i+1, nome:NIVEIS[i][1], pct: fim? Math.round((xp-ini)/(fim-ini)*100):100, falta: fim? fim-xp:0, prox: NIVEIS[i+1]?.[1]}; }
+function nivelDe(xp){ let i=0; while(i+1<NIVEIS.length && xp>=NIVEIS[i+1][0]) i++; const ini=NIVEIS[i][0], fim=NIVEIS[i+1]?.[0]; return {n:i+1, nome:NIVEIS[i][1], emo:NIVEIS[i][2], proxEmo:NIVEIS[i+1]?.[2], pct: fim? Math.round((xp-ini)/(fim-ini)*100):100, falta: fim? fim-xp:0, prox: NIVEIS[i+1]?.[1]}; }
 const devidos = (lista=S.cards) => lista.filter(c=>{ const r=S.rev.get(c.id); return !r || r.proxima<=hoje(); });
 
 /* ===== início ===== */
@@ -377,30 +445,35 @@ function renderInicio(){
   const eu = S.rank.find(r=>r.user_id===S.user.id) || {pontos:0,dias:0,sequencia:0,pontos_semana:0};
   const nv = nivelDe(Number(eu.pontos));
   const nome = (S.perfil.nome||"").split(" ")[0] || "por aqui";
-  const dev = devidos().length;
+  const dev = devidos().length, hj = ptsHoje(), metaPct = Math.min(100, Math.round(hj/META_DIA*100));
   const rk = S.rank.slice().sort((a,b)=>b.pontos_semana-a.pontos_semana||b.pontos-a.pontos);
+  const med = i => ["🥇","🥈","🥉"][i] || `<span class="pos">${i+1}</span>`;
+  const cq = conquistas(eu);
   $("#v-inicio").innerHTML = `
     <div class="hero">
-      <div class="card stack">
-        <div class="nivel"><div class="selo" aria-hidden="true">${nv.n}</div>
+      <div class="card stack heroc">
+        <div class="nivel"><div class="selo" aria-hidden="true"><span>${nv.emo}</span><small>nível ${nv.n}</small></div>
           <div class="stack" style="gap:6px;flex:1;min-width:0"><span class="eyebrow">Nível ${nv.n} · ${esc(nv.nome)}</span>
-            <h1>Bom estudo, ${esc(nome)}</h1>
-            <div class="barra" role="img" aria-label="${nv.pct}% do nível"><i style="width:${nv.pct}%"></i></div>
-            <span class="note">${nv.prox ? `Faltam ${nv.falta} pontos para ${esc(nv.prox)}.` : "Nível máximo. Agora é manter a safra."}</span></div></div>
+            <h1>Bom estudo, ${esc(nome)}! 👋</h1>
+            <div class="barra grossa" role="img" aria-label="${nv.pct}% do nível"><i style="width:${nv.pct}%"></i></div>
+            <span class="note">${nv.prox ? `Faltam <b>${nv.falta}</b> pontos para ${nv.proxEmo} ${esc(nv.prox)}.` : "Nível máximo. Agora é manter a safra. 🏛️"}</span></div></div>
         <div class="kpis">
-          <div class="kpi"><b>${eu.pontos}</b><span>pontos no total</span></div>
-          <div class="kpi"><b>${eu.sequencia}</b><span>dia${eu.sequencia==1?"":"s"} seguido${eu.sequencia==1?"":"s"}</span></div>
-          <div class="kpi"><b>${dev}</b><span>cards para hoje</span></div>
+          <div class="kpi"><em>⭐</em><b>${eu.pontos}</b><span>pontos no total</span></div>
+          <div class="kpi ${eu.sequencia?"fogo":""}"><em>🔥</em><b>${eu.sequencia}</b><span>dia${eu.sequencia==1?"":"s"} seguido${eu.sequencia==1?"":"s"}</span></div>
+          <div class="kpi"><em>🃏</em><b>${dev}</b><span>cards para hoje</span></div>
         </div>
-        <div class="row"><button class="btn primary" data-estudo="rev" ${dev?"":"disabled"}>Revisar ${dev} card${dev==1?"":"s"}</button><button class="btn" data-estudo="quiz">Quiz relâmpago</button></div>
+        <div class="meta"><div class="row" style="justify-content:space-between"><b>🎯 Meta do dia</b><span class="note">${hj} de ${META_DIA} pontos${hj>=META_DIA?" · batida! 🎉":""}</span></div><div class="barra grossa ouro"><i style="width:${metaPct}%"></i></div></div>
+        <div class="row"><button class="btn primary big" data-estudo="rev" ${dev?"":"disabled"}>🃏 Revisar ${dev} card${dev==1?"":"s"}</button><button class="btn big" data-estudo="quiz">⚡ Quiz relâmpago</button></div>
       </div>
       <div class="card stack">
-        <div class="row" style="justify-content:space-between"><h2>Ranking da semana</h2><span class="note">últimos 7 dias</span></div>
-        <table class="rank"><tbody>${rk.map((r,i)=>`<tr class="${r.user_id===S.user.id?"eu":""}"><td style="width:32px"><span class="pos ${i===0&&r.pontos_semana>0?"p1":""}">${i+1}</span></td><td>${esc(r.nome)}</td><td class="n">${r.pontos_semana} pts</td><td class="n muted">${r.sequencia}d</td></tr>`).join("") || `<tr><td>Ninguém pontuou ainda.</td></tr>`}</tbody></table>
-        <p class="note">Material concluído vale 10 pontos, cada card revisado vale 1 (2 se acertar) e o quiz vale 5 por acerto, com bônus de 10 a partir de 80%.</p>
+        <div class="row" style="justify-content:space-between"><h2>🏆 Ranking da semana</h2><span class="note">últimos 7 dias</span></div>
+        <table class="rank"><tbody>${rk.map((r,i)=>`<tr class="${r.user_id===S.user.id?"eu":""}"><td style="width:36px;font-size:1.3rem;text-align:center">${r.pontos_semana>0?med(i):`<span class="pos">${i+1}</span>`}</td><td>${esc(r.nome)}</td><td class="n">${r.pontos_semana} pts</td><td class="n muted">${r.sequencia?"🔥"+r.sequencia:""}</td></tr>`).join("") || `<tr><td>Ninguém pontuou ainda.</td></tr>`}</tbody></table>
+        <p class="note">📗 Material concluído: 10 pts · 🃏 card revisado: 1 (2 se acertar) · ⚡ quiz: 5 por acerto + 10 de bônus a partir de 80%.</p>
       </div>
     </div>
-    <div class="stack"><div class="row" style="justify-content:space-between"><h2>Trilhas</h2><button class="btn sm" data-tab="cadastrar">Nova trilha</button></div>
+    <div class="card stack"><div class="row" style="justify-content:space-between"><h2>🏅 Conquistas</h2><span class="note">${cq.filter(c=>c[3]).length} de ${cq.length}</span></div>
+      <div class="badges">${cq.map(([e,t,d,ok])=>`<div class="badge ${ok?"on":""}" title="${esc(d)}"><span>${ok?e:"🔒"}</span><b>${esc(t)}</b><small>${esc(d)}</small></div>`).join("")}</div></div>
+    <div class="stack"><div class="row" style="justify-content:space-between"><h2>📚 Trilhas</h2><button class="btn sm" data-tab="cadastrar">➕ Nova trilha</button></div>
       <div class="trilhas">${S.trilhas.map(cardTrilha).join("") || `<div class="vazio">Nenhuma trilha ainda.</div>`}</div></div>`;
   $("#v-inicio").querySelectorAll("[data-trilha]").forEach(b=>b.onclick=()=>go("trilha", b.dataset.trilha));
   $("#v-inicio").querySelectorAll("[data-estudo]").forEach(b=>b.onclick=()=>go("estudar",{modo:b.dataset.estudo}));
@@ -410,11 +483,11 @@ function cardTrilha(t){
   const pct = mats.length ? Math.round(feitos/mats.length*100) : 0;
   const ncards = mods.reduce((s,m)=>s+cardsDo(m.id).length,0);
   return `<button class="card trilha" data-trilha="${t.id}" style="--cor:${esc(t.cor||"var(--brand)")}">
-    <div class="row" style="justify-content:space-between"><span class="chip">${esc(t.tipo)}</span>${pct===100&&mats.length?`<span class="chip ok">Concluída</span>`:""}</div>
+    <div class="tcab"><span class="temo" aria-hidden="true">${TIPO_EMO[t.tipo]||"📚"}</span><span class="chip">${esc(t.tipo)}</span>${pct===100&&mats.length?`<span class="chip ok">🌾 Concluída</span>`:""}</div>
     <h3>${esc(t.titulo)}</h3>
     <span class="pess">${esc([t.pessoa,t.instituicao].filter(Boolean).join(" · ") || "Instituição a definir")}</span>
     <div class="barra"><i style="width:${pct}%"></i></div>
-    <span class="note">${mods.length} módulo${mods.length==1?"":"s"} · ${mats.length} materiais · ${ncards} cards · você fez ${pct}%</span></button>`;
+    <span class="note">📦 ${mods.length} módulo${mods.length==1?"":"s"} · 📗 ${mats.length} materiais · 🃏 ${ncards} cards · ${pct}% feito</span></button>`;
 }
 
 /* ===== trilha ===== */
@@ -424,9 +497,9 @@ function renderTrilha(id){
   const mods = modsDa(id);
   $("#v-trilha").innerHTML = `
     <div class="stack" style="gap:8px"><button class="linklike" data-tab="inicio" style="align-self:flex-start">← Todas as trilhas</button>
-      <span class="eyebrow">${esc(t.tipo)}${t.instituicao?" · "+esc(t.instituicao):""}</span><h1>${esc(t.titulo)}</h1>
+      <span class="eyebrow">${esc(t.tipo)}${t.instituicao?" · "+esc(t.instituicao):""}</span><h1>${TIPO_EMO[t.tipo]||"📚"} ${esc(t.titulo)}</h1>
       <p class="muted">${esc(t.descricao || (t.pessoa ? "Trilha de "+t.pessoa+"." : ""))}</p>
-      <div class="row"><button class="btn sm" id="tEdit">Editar trilha</button><button class="btn sm" id="tMod">Novo módulo</button>${mods.some(m=>cardsDo(m.id).length)?`<button class="btn sm primary" id="tQuiz">Quiz da trilha</button>`:""}</div></div>
+      <div class="row"><button class="btn sm" id="tEdit">✏️ Editar trilha</button><button class="btn sm" id="tMod">➕ Novo módulo</button>${mods.some(m=>cardsDo(m.id).length)?`<button class="btn sm primary" id="tQuiz">⚡ Quiz da trilha</button>`:""}</div></div>
     ${mods.length ? mods.map((m,i)=>blocoModulo(m,i===0)).join("") : `<div class="vazio"><b>Nenhum módulo ainda.</b><span>Cadastre a primeira disciplina e suba os materiais de aula.</span><button class="btn primary" id="tMod2">Cadastrar o primeiro módulo</button></div>`}`;
   const v = $("#v-trilha");
   $("#tEdit").onclick = () => editarTrilha(t);
@@ -442,16 +515,16 @@ function blocoModulo(m, aberto){
   const mats = matsDo(m.id), cs = cardsDo(m.id), feitos = mats.filter(x=>S.prog.has(x.id)).length, dev = devidos(cs).length;
   const grupos = {}; mats.forEach(x=>{ const g=x.tema||""; (grupos[g]=grupos[g]||[]).push(x); });
   return `<details class="card mod" ${aberto?"open":""}><summary>
-      <div class="tt"><h3>${esc(m.titulo)}</h3><span class="note">${esc(m.professor||"")}${m.professor?" · ":""}${feitos} de ${mats.length} concluídos · ${cs.length} cards</span></div>
+      <span class="memo" aria-hidden="true">${mats.length&&feitos===mats.length?"✅":"📚"}</span><div class="tt"><h3>${esc(m.titulo)}</h3><span class="note">${m.professor?"👩‍🏫 "+esc(m.professor)+" · ":""}✅ ${feitos} de ${mats.length} · 🃏 ${cs.length} cards</span></div>
       <div class="barra" style="width:120px"><i style="width:${mats.length?Math.round(feitos/mats.length*100):0}%"></i></div></summary>
     ${m.descricao?`<p class="muted" style="padding:12px 18px 0">${esc(m.descricao)}</p>`:""}
-    ${Object.entries(grupos).map(([g,l])=>`${g?`<div class="eyebrow" style="padding:14px 18px 4px">${esc(g)}</div>`:""}<ul class="mats">${l.map(linhaMaterial).join("")}</ul>`).join("") || `<p class="note" style="padding:14px 18px">Nenhum material neste módulo.</p>`}
-    <div class="modfoot">${cs.length?`<button class="btn sm primary" data-mod-estudo="${m.id}" data-modo="rev">Revisar cards (${dev} para hoje)</button><button class="btn sm" data-mod-estudo="${m.id}" data-modo="quiz">Quiz do módulo</button>`:""}<button class="btn sm" data-add-mat="${m.id}">Adicionar material</button></div></details>`;
+    ${Object.entries(grupos).map(([g,l])=>`${g?`<div class="eyebrow" style="padding:14px 18px 4px">📌 ${esc(g)}</div>`:""}<ul class="mats">${l.map(linhaMaterial).join("")}</ul>`).join("") || `<p class="note" style="padding:14px 18px">Nenhum material neste módulo.</p>`}
+    <div class="modfoot">${cs.length?`<button class="btn sm primary" data-mod-estudo="${m.id}" data-modo="rev">🃏 Revisar cards (${dev} para hoje)</button><button class="btn sm" data-mod-estudo="${m.id}" data-modo="quiz">⚡ Quiz do módulo</button>`:""}<button class="btn sm" data-add-mat="${m.id}">➕ Adicionar material</button></div></details>`;
 }
 function linhaMaterial(x){
   const pode = S.socio || x.criado_por===S.user.id;
   const info = [x.duracao_min?Math.round(x.duracao_min)+" min":"", x.tamanho?(x.tamanho/1048576).toFixed(1).replace(".",",")+" MB":""].filter(Boolean).join(" · ");
-  const acao = x.tipo==="audio"?"Ouvir": x.tipo==="mapa"?"Ver mapa": x.tipo==="texto"?"Ler": x.tipo==="link"?"Abrir link":"Abrir";
+  const acao = x.tipo==="audio"?"▶️ Ouvir": x.tipo==="mapa"?"🧠 Ver mapa": x.tipo==="texto"?"📖 Ler": x.tipo==="link"?"🔗 Abrir":"📂 Abrir";
   return `<li class="mat" id="mat-${x.id}"><span class="tipo ${x.tipo}">${TIPOS[x.tipo]||x.tipo}</span>
     <div class="tt">${esc(x.titulo)}${info?`<small>${info}</small>`:""}</div>
     <button class="btn sm" data-abrir="${x.id}">${acao}</button>
@@ -459,7 +532,7 @@ function linhaMaterial(x){
     ${pode?`<button class="linklike" data-apagar="${x.id}" aria-label="Apagar ${esc(x.titulo)}" style="color:var(--muted)">Apagar</button>`:""}</li>`;
 }
 async function marcar(id, on){
-  if (on) { const {error}=await sb.from("aca_progresso").insert({user_id:S.user.id, material_id:id}); if (error && error.code!=="23505") { toast("Não foi possível salvar."); return; } S.prog.add(id); await pontuar("material",10,id); toast("+10 pontos. Material concluído."); }
+  if (on) { const {error}=await sb.from("aca_progresso").insert({user_id:S.user.id, material_id:id}); if (error && error.code!=="23505") { toast("Não foi possível salvar."); return; } S.prog.add(id); await pontuar("material",10,id); toast("✅ +10 pontos! Material concluído. 🌱"); }
   else { await sb.from("aca_progresso").delete().eq("user_id",S.user.id).eq("material_id",id); await sb.from("aca_atividade").delete().eq("user_id",S.user.id).eq("tipo","material").eq("ref",id); S.prog.delete(id); }
   await recarregarRanking();
 }
@@ -510,11 +583,13 @@ function editarTrilha(t){
 /* ===== mapa mental ===== */
 function noOrg(n, raiz){ return `<li><span class="ob${raiz?" raiz":""}">${n.n?`<span class="n">${esc(n.n)}</span>`:""}${esc(n.t)}${n.sub?`<small>${esc(n.sub)}</small>`:""}</span>${(n.filhos||[]).length?`<ul>${n.filhos.map(f=>noOrg(f)).join("")}</ul>`:""}</li>`; }
 function htmlOrg(m){
-  return `<div class="org"><div class="org-top"><div class="org-aviso">Pode cair na prova!</div><div class="org-tit"><h3>${esc(m.raiz)}</h3>${m.sub?`<p>${esc(m.sub)}</p>`:""}</div></div>
+  return `<div class="org"><div class="org-top"><div class="org-aviso">⚠️ Pode cair na prova!</div><div class="org-tit"><h3>${esc(m.raiz)}</h3>${m.sub?`<p>${esc(m.sub)}</p>`:""}</div></div>
     <div class="ot"><ul>${noOrg(m.arvore, true)}</ul></div>
-    <div class="org-pes">${(m.pontos||[]).length?`<div class="org-box"><h5>Pontos importantes</h5><ol>${m.pontos.map(x=>`<li>${esc(x)}</li>`).join("")}</ol></div>`:""}${(m.base||[]).length?`<div class="org-box red"><h5>Base legal</h5><ul>${m.base.map(x=>`<li>${esc(x)}</li>`).join("")}</ul></div>`:""}</div>
+    <div class="org-pes">${(m.pontos||[]).length?`<div class="org-box"><h5>📌 Pontos importantes</h5><ol>${m.pontos.map(x=>`<li>${esc(x)}</li>`).join("")}</ol></div>`:""}${(m.base||[]).length?`<div class="org-box red"><h5>⚖️ Base legal</h5><ul>${m.base.map(x=>`<li>${esc(x)}</li>`).join("")}</ul></div>`:""}</div>
     ${m.formula?`<div class="org-fx">${esc(m.formula)}</div>`:""}</div>`;
 }
+const EMO_SEC = [[/o que|conceito|definiç/i,"❓"],[/base legal|lei|norma|legal/i,"⚖️"],[/fórmula|cálculo|alíquota|calcul|equaç|fator/i,"🧮"],[/exemplo|caso/i,"📝"],[/dica|cuidado|não errar|boas práticas/i,"💡"],[/quem|porte|sócio/i,"👥"],[/pagamento|das|darf|lucro|dividend/i,"💰"],[/reforma|2026|2027|lc 2/i,"🔄"],[/prazo|opção|vigênc|quando/i,"📅"],[/agro|rural/i,"🌾"],[/veda|não pode|obrigad|exclus|risco/i,"⛔"],[/tabela|anexo|comparativo|índice|margem/i,"📊"],[/ativo|passivo|patrim/i,"🏦"],[/histór|linha do tempo/i,"📜"],[/incentiv|benef/i,"🎁"]];
+const emoSec = t => (EMO_SEC.find(([r])=>r.test(t))||[0,"🔹"])[1];
 const COR_TOM = {add:"var(--c1)", exc:"var(--c2)"};
 function htmlMapa(m){
   if (m.estilo==="organograma") return htmlOrg(m);
@@ -529,15 +604,15 @@ function htmlMapa(m){
   ].join("");
   return `<div class="info">
     <div class="centro">${m.num?`<span class="num">${esc(m.num)}</span>`:""}<h3>${esc(m.raiz)}</h3>${m.sub?`<p>${esc(m.sub)}</p>`:""}</div>
-    ${secs.map((r,i)=>`<div class="sec" style="--c:${cor(r,i)}"><h4>${i+1}. ${esc(r.t)}</h4>${corpo(r)}</div>`).join("")}
-    ${m.resumo?`<div class="resumo"><b>Resumo final</b><span>${esc(m.resumo)}</span></div>`:""}
+    ${secs.map((r,i)=>`<div class="sec" style="--c:${cor(r,i)}"><h4>${emoSec(r.t)} ${i+1}. ${esc(r.t)}</h4>${corpo(r)}</div>`).join("")}
+    ${m.resumo?`<div class="resumo"><b>🏆 Resumo final</b><span>${esc(m.resumo)}</span></div>`:""}
   </div>`;
 }
 function abrirMapa(x){
-  abrirDlg(x.titulo, `<div class="row" style="margin-bottom:14px"><button class="btn sm" id="mpOcultar">Modo desafio: esconder os itens</button><span class="note" id="mpNota"></span></div><div id="mpArea">${htmlMapa(x.conteudo||{})}</div>`);
+  abrirDlg(x.titulo, `<div class="row" style="margin-bottom:14px"><button class="btn sm" id="mpOcultar">🙈 Modo desafio: esconder os itens</button><span class="note" id="mpNota"></span></div><div id="mpArea">${htmlMapa(x.conteudo||{})}</div>`);
   $("#mpOcultar").onclick = () => {
     const a=$("#mpArea"); const on=a.classList.toggle("mapa-oculto");
-    $("#mpOcultar").textContent = on ? "Mostrar tudo" : "Modo desafio: esconder os itens";
+    $("#mpOcultar").textContent = on ? "👀 Mostrar tudo" : "🙈 Modo desafio: esconder os itens";
     $("#mpNota").textContent = on ? "Tente lembrar cada item antes de tocar para revelar." : "";
     a.querySelectorAll(".sec ul li, .org-box li").forEach(li=>{ li.classList.remove("vis"); li.onclick = on ? ()=>li.classList.add("vis") : null; });
   };
@@ -558,16 +633,16 @@ function renderEstudar(arg){
   const cx = [1,2,3,4,5].map(n=>[...S.rev.values()].filter(r=>r.caixa===n).length);
   const nunca = S.cards.filter(c=>!S.rev.has(c.id)).length;
   $("#v-estudar").innerHTML = `
-    <div class="stack" style="gap:6px"><span class="eyebrow">Modo estudo</span><h1>Aprender jogando</h1><p class="muted">Escolha um jeito de estudar. Tudo conta ponto para o ranking da equipe.</p></div>
+    <div class="stack" style="gap:6px"><span class="eyebrow">Modo estudo</span><h1>🎮 Aprender jogando</h1><p class="muted">Escolha um jeito de estudar. Tudo conta ponto para o ranking da equipe.</p></div>
     <div class="modos">
-      <button class="card modo" data-m="rev"><span class="ic">REPETIÇÃO ESPAÇADA</span><h3>Revisão do dia</h3><p class="muted">Flashcards no método das 5 caixas. Acertou, o card sobe de caixa e volta mais tarde. Errou, volta para a caixa 1.</p><span class="chip gold">${devidos().length} para hoje</span></button>
-      <button class="card modo" data-m="quiz"><span class="ic">QUIZ RELÂMPAGO</span><h3>10 perguntas, 20 segundos cada</h3><p class="muted">Múltipla escolha contra o relógio, com sequência de acertos. Bom para fazer em dupla no café.</p><span class="chip">${S.cards.length} perguntas no banco</span></button>
-      <button class="card modo" data-m="mapa"><span class="ic">MAPA ÀS CEGAS</span><h3>Complete o mapa mental</h3><p class="muted">Os itens do mapa ficam escondidos. Fale em voz alta cada um e toque para conferir.</p><span class="chip">${S.materiais.filter(x=>x.tipo==="mapa").length} mapas</span></button>
+      <button class="card modo" data-m="rev"><span class="big-emo" aria-hidden="true">🃏</span><span class="ic">REPETIÇÃO ESPAÇADA</span><h3>Revisão do dia</h3><p class="muted">Flashcards no método das 5 caixas. Acertou, o card sobe de caixa e volta mais tarde. Errou, volta para a caixa 1.</p><span class="chip gold">${devidos().length} para hoje</span></button>
+      <button class="card modo" data-m="quiz"><span class="big-emo" aria-hidden="true">⚡</span><span class="ic">QUIZ RELÂMPAGO</span><h3>10 perguntas, 20 segundos cada</h3><p class="muted">Múltipla escolha contra o relógio, com sequência de acertos. Bom para fazer em dupla no café.</p><span class="chip">${S.cards.length} perguntas no banco</span></button>
+      <button class="card modo" data-m="mapa"><span class="big-emo" aria-hidden="true">🙈</span><span class="ic">MAPA ÀS CEGAS</span><h3>Complete o mapa mental</h3><p class="muted">Os itens do mapa ficam escondidos. Fale em voz alta cada um e toque para conferir.</p><span class="chip">${S.materiais.filter(x=>x.tipo==="mapa").length} mapas</span></button>
     </div>
-    <div class="card stack"><h2>Suas caixas</h2>
-      <div class="caixas">${cx.map((n,i)=>`<div><b>${n}</b>Caixa ${i+1}<br><span class="muted">a cada ${INTERVALO[i]} dia${INTERVALO[i]>1?"s":""}</span></div>`).join("")}</div>
-      <p class="note">${nunca} cards ainda não estudados. Cards na caixa 5 já estão na memória de longo prazo.</p></div>
-    ${temas.length?`<div class="card stack"><h2>Quiz por tema</h2><div class="row">${temas.map(t=>`<button class="btn sm" data-tema="${esc(t)}">${esc(t)} <span class="muted">${S.cards.filter(c=>c.tema===t).length}</span></button>`).join("")}</div></div>`:""}`;
+    <div class="card stack"><h2>📦 Suas caixas</h2>
+      <div class="caixas">${cx.map((n,i)=>`<div><span class="cx-emo" aria-hidden="true">${CX_EMO[i]}</span><b>${n}</b>Caixa ${i+1}<br><span class="muted">a cada ${INTERVALO[i]} dia${INTERVALO[i]>1?"s":""}</span></div>`).join("")}</div>
+      <p class="note">${nunca} cards ainda não estudados. Cards na caixa 5 🏆 já estão na memória de longo prazo.</p></div>
+    ${temas.length?`<div class="card stack"><h2>🎯 Quiz por tema</h2><div class="row">${temas.map(t=>`<button class="btn sm" data-tema="${esc(t)}">${esc(t)} <span class="muted">${S.cards.filter(c=>c.tema===t).length}</span></button>`).join("")}</div></div>`:""}`;
   const v=$("#v-estudar");
   v.querySelectorAll("[data-m]").forEach(b=>b.onclick=()=>{ const m=b.dataset.m; if (m==="mapa") { const ms=S.materiais.filter(x=>x.tipo==="mapa"); if(!ms.length){toast("Nenhum mapa cadastrado.");return;} const x=ms[Math.floor(Math.random()*ms.length)]; abrirMapa(x); $("#mpOcultar").click(); } else go("estudar",{modo:m}); });
   v.querySelectorAll("[data-tema]").forEach(b=>b.onclick=()=>go("estudar",{modo:"quiz",tema:b.dataset.tema}));
@@ -585,13 +660,13 @@ function passoRevisao(){
   if (!c) return fimJogo();
   const r = S.rev.get(c.id);
   $("#v-estudar").innerHTML = `
-    <div class="placar"><span>Revisão · ${esc(J.nome||"")}</span><span>${J.i+1} de ${J.fila.length} · caixa ${r?r.caixa:1}</span></div>
-    <div class="card flash"><span class="eyebrow">${esc(c.tema||"")}</span><p class="q">${esc(c.pergunta)}</p>
+    <div class="placar"><span>Revisão · ${esc(J.nome||"")}</span><span>${J.i+1} de ${J.fila.length} · ${CX_EMO[(r?r.caixa:1)-1]} caixa ${r?r.caixa:1}</span></div>
+    <div class="card flash" id="fCard"><span class="eyebrow">🃏 ${esc(c.tema||"")}</span><p class="q">${esc(c.pergunta)}</p>
       <div id="fResp" hidden class="stack"><p class="a">${esc(c.resposta)}</p>${c.explicacao?`<p class="ex">${esc(c.explicacao)}</p>`:""}</div>
-      <div class="row" style="justify-content:center" id="fBtns"><button class="btn primary" id="fVer">Mostrar resposta</button></div></div>
-    <div class="row"><button class="linklike" id="fSair">Encerrar revisão</button></div>`;
+      <div class="row" style="justify-content:center" id="fBtns"><button class="btn primary big" id="fVer">🔄 Virar o card</button></div></div>
+    <div class="row"><button class="linklike" id="fSair">⏹️ Encerrar revisão</button></div>`;
   $("#fSair").onclick = fimJogo;
-  $("#fVer").onclick = () => { $("#fResp").hidden=false; $("#fBtns").innerHTML=`<button class="btn" id="fErr">Errei</button><button class="btn primary" id="fOk">Acertei</button>`;
+  $("#fVer").onclick = () => { $("#fCard").classList.add("virou"); $("#fResp").hidden=false; $("#fBtns").innerHTML=`<button class="btn big" id="fErr">😅 Errei</button><button class="btn primary big" id="fOk">😎 Acertei</button>`;
     $("#fErr").onclick=()=>responderCard(c,false); $("#fOk").onclick=()=>responderCard(c,true); $("#fOk").focus(); };
   $("#fVer").focus();
 }
@@ -616,10 +691,10 @@ function passoQuiz(){
   const c = J.fila[J.i]; if (!c) return fimJogo();
   const ops = embaralhar(c.opcoes);
   $("#v-estudar").innerHTML = `
-    <div class="placar"><span>Quiz · ${esc(J.nome||"")}</span><span>Pergunta ${J.i+1}/${J.fila.length} · ${J.acertos} acertos · sequência ${J.seq}</span></div>
+    <div class="placar"><span>Quiz · ${esc(J.nome||"")}</span><span>❓ ${J.i+1}/${J.fila.length} · ✅ ${J.acertos} · ${J.seq>1?"🔥 x"+J.seq:"🔥 "+J.seq}</span></div>
     <div class="tempo" aria-hidden="true"><i id="qT" style="width:100%"></i></div>
-    <div class="card stack" style="gap:16px"><span class="eyebrow">${esc(c.tema||"")}</span><p class="q" style="font:600 1.15rem/1.35 var(--display)">${esc(c.pergunta)}</p>
-      <div class="opcoes">${ops.map((o,k)=>`<button class="op" data-op="${k}">${esc(o)}</button>`).join("")}</div>
+    <div class="card stack" style="gap:16px"><span class="eyebrow">⚡ ${esc(c.tema||"")}</span><p class="q" style="font:600 1.15rem/1.35 var(--display)">${esc(c.pergunta)}</p>
+      <div class="opcoes">${ops.map((o,k)=>`<button class="op" data-op="${k}"><span class="letra">${"ABCDEF"[k]}</span>${esc(o)}</button>`).join("")}</div>
       <p id="qEx" class="muted" hidden></p><div class="row" id="qNext" hidden><button class="btn primary" id="qProx">${J.i+1<J.fila.length?"Próxima":"Ver resultado"}</button></div></div>`;
   let resto = 20; const t0=Date.now();
   const responder = k => {
@@ -627,7 +702,8 @@ function passoQuiz(){
     const certo = k!=null && ops[k]===c.resposta;
     document.querySelectorAll(".op").forEach((b,i)=>{ b.disabled=true; if(ops[i]===c.resposta) b.classList.add("certa"); else if(i===k) b.classList.add("errada"); });
     if (certo) { J.acertos++; J.seq++; J.melhor=Math.max(J.melhor,J.seq); } else J.seq=0;
-    $("#qEx").hidden=false; $("#qEx").textContent = (k==null?"Tempo esgotado. ":certo?"Isso! ":"Não foi dessa vez. ") + (c.explicacao||"");
+    $("#qEx").hidden=false; $("#qEx").textContent = (k==null?"⏰ Tempo esgotado! ":certo?(J.seq>=3?`🔥 Sequência de ${J.seq}! `:"✅ Isso! "):"❌ Não foi dessa vez. ") + (c.explicacao||"");
+    $("#qEx").className = certo ? "fb ok" : "fb no";
     $("#qNext").hidden=false; $("#qProx").onclick=()=>{ J.i++; passoQuiz(); }; $("#qProx").focus();
   };
   document.querySelectorAll(".op").forEach(b=>b.onclick=()=>responder(+b.dataset.op));
@@ -642,34 +718,38 @@ async function fimJogo(){
   else { pts = J.pts; txt = `${J.i} cards revisados, ${J.acertos} acertos. Os que você errou voltam amanhã.`; await pontuar("card", pts); }
   await recarregarRanking();
   const eu = S.rank.find(r=>r.user_id===S.user.id);
-  $("#v-estudar").innerHTML = `<div class="card flash"><span class="eyebrow">Sessão concluída</span><p class="q">+${pts} pontos</p><p class="muted">${esc(txt)}</p>
+  const tot = J.tipo==="quiz" ? J.fila.length : J.i, ac = J.acertos, pc = tot? ac/tot : 0;
+  const estrelas = pc>=.8?3: pc>=.5?2: ac>0?1:0;
+  const frase = pc>=.8?"Mandou muito! 🏆": pc>=.5?"Bom trabalho! 💪":"Bora de novo, a prática leva à colheita! 🌱";
+  if (pc>=.8 && tot) festa();
+  $("#v-estudar").innerHTML = `<div class="card flash fim"><span class="eyebrow">Sessão concluída</span><div class="estrelas" aria-label="${estrelas} de 3 estrelas">${"⭐".repeat(estrelas)}${"☆".repeat(3-estrelas)}</div><p class="q">+${pts} pontos</p><p><b>${frase}</b></p><p class="muted">${esc(txt)}</p>
     ${eu?`<p class="note">Você soma ${eu.pontos} pontos e está há ${eu.sequencia} dia${eu.sequencia==1?"":"s"} seguido${eu.sequencia==1?"":"s"} estudando.</p>`:""}
-    <div class="row" style="justify-content:center"><button class="btn primary" id="jDe">${J.tipo==="quiz"?"Jogar de novo":"Revisar mais"}</button><button class="btn" data-tab="inicio">Voltar ao início</button></div></div>`;
+    <div class="row" style="justify-content:center"><button class="btn primary big" id="jDe">${J.tipo==="quiz"?"🔁 Jogar de novo":"🃏 Revisar mais"}</button><button class="btn big" data-tab="inicio">🏠 Voltar ao início</button></div></div>`;
   const a = {...J.arg}; $("#jDe").onclick=()=>go("estudar",a);
 }
 
 /* ===== técnicas ===== */
 function renderTecnicas(){
   const T = [
-    ["Repetição espaçada","Revisar pouco e muitas vezes, com intervalos que crescem: 1, 2, 4, 7 e 15 dias. É o que a Revisão do dia faz sozinha.",["10 minutos por dia valem mais que 2 horas na véspera","Errou? O card volta amanhã, sem culpa"],"Na Academia: Estudar → Revisão do dia"],
-    ["Recordação ativa","Tentar lembrar antes de olhar a resposta. O esforço de buscar na memória é o que fixa o conteúdo.",["Leia a pergunta, responda em voz alta, só depois revele","No mapa às cegas, diga o item antes de tocar"],"Na Academia: flashcards e mapa às cegas"],
-    ["Técnica Feynman","Explicar o tema com palavras simples, como para um cliente produtor rural. Onde travar é onde falta estudo.",["Escolha um tema do módulo","Explique em 3 minutos sem termo técnico","Volte ao material no ponto em que travou"],"Na Vital: vira pauta do Papo de Porteira"],
-    ["Mapa mental","Uma ideia no centro, ramos para os grandes tópicos e poucas palavras em cada item. Ajuda a ver o todo antes dos detalhes.",["Monte o seu antes de abrir o mapa pronto","Compare e acrescente o que faltou","Use cor: vermelho para o que aumenta imposto, azul para o que reduz"],"Na Academia: material do tipo Mapa"],
-    ["Áudio em movimento","Ouvir o resumo no carro, na estrada ou caminhando. Depois, responder às perguntas de revisão do fim do episódio.",["Velocidade 1,25× na segunda escuta","Pause na revisão e responda antes do áudio"],"Na Academia: episódios em áudio"],
-    ["Intercalar temas","Misturar assuntos parecidos (Presumido, Real, Arbitrado) em vez de estudar um bloco só. Força o cérebro a diferenciar.",["Faça o quiz da trilha inteira, não só do módulo","Pergunte-se: em qual regime isso muda?"],"Na Academia: Quiz da trilha"],
-    ["Pomodoro com placar","25 minutos de foco e 5 de pausa. A cada bloco, um quiz relâmpago para medir o que ficou.",["Celular longe da mesa","Anote a pontuação e tente bater no dia seguinte"],"Na Academia: Quiz relâmpago"],
-    ["Caso real da carteira","Aplicar o conteúdo em um cliente da Vital (sem expor dados): qual regime, quais adições, quanto economiza.",["Escolha um cliente por semana","Leve a conclusão para a reunião de sócios"],"Na Vital: estudo vira proposta"],
+    ["🔁 Repetição espaçada","Revisar pouco e muitas vezes, com intervalos que crescem: 1, 2, 4, 7 e 15 dias. É o que a Revisão do dia faz sozinha.",["10 minutos por dia valem mais que 2 horas na véspera","Errou? O card volta amanhã, sem culpa"],"Na Academia: Estudar → Revisão do dia"],
+    ["🧠 Recordação ativa","Tentar lembrar antes de olhar a resposta. O esforço de buscar na memória é o que fixa o conteúdo.",["Leia a pergunta, responda em voz alta, só depois revele","No mapa às cegas, diga o item antes de tocar"],"Na Academia: flashcards e mapa às cegas"],
+    ["👨‍🏫 Técnica Feynman","Explicar o tema com palavras simples, como para um cliente produtor rural. Onde travar é onde falta estudo.",["Escolha um tema do módulo","Explique em 3 minutos sem termo técnico","Volte ao material no ponto em que travou"],"Na Vital: vira pauta do Papo de Porteira"],
+    ["🗺️ Mapa mental","Uma ideia no centro, ramos para os grandes tópicos e poucas palavras em cada item. Ajuda a ver o todo antes dos detalhes.",["Monte o seu antes de abrir o mapa pronto","Compare e acrescente o que faltou","Use cor: vermelho para o que aumenta imposto, azul para o que reduz"],"Na Academia: material do tipo Mapa"],
+    ["🎧 Áudio em movimento","Ouvir o resumo no carro, na estrada ou caminhando. Depois, responder às perguntas de revisão do fim do episódio.",["Velocidade 1,25× na segunda escuta","Pause na revisão e responda antes do áudio"],"Na Academia: episódios em áudio"],
+    ["🔀 Intercalar temas","Misturar assuntos parecidos (Presumido, Real, Arbitrado) em vez de estudar um bloco só. Força o cérebro a diferenciar.",["Faça o quiz da trilha inteira, não só do módulo","Pergunte-se: em qual regime isso muda?"],"Na Academia: Quiz da trilha"],
+    ["🍅 Pomodoro com placar","25 minutos de foco e 5 de pausa. A cada bloco, um quiz relâmpago para medir o que ficou.",["Celular longe da mesa","Anote a pontuação e tente bater no dia seguinte"],"Na Academia: Quiz relâmpago"],
+    ["🐄 Caso real da carteira","Aplicar o conteúdo em um cliente da Vital (sem expor dados): qual regime, quais adições, quanto economiza.",["Escolha um cliente por semana","Leve a conclusão para a reunião de sócios"],"Na Vital: estudo vira proposta"],
   ];
   $("#v-tecnicas").innerHTML = `
-    <div class="stack" style="gap:6px"><span class="eyebrow">Aprendizagem acelerada</span><h1>Como estudar na Vital</h1><p class="muted">Técnicas com base em ciência cognitiva, adaptadas à rotina de um escritório que atende o agro. Use junto com as ferramentas da Academia.</p></div>
+    <div class="stack" style="gap:6px"><span class="eyebrow">Aprendizagem acelerada</span><h1>💡 Como estudar na Vital</h1><p class="muted">Técnicas com base em ciência cognitiva, adaptadas à rotina de um escritório que atende o agro. Use junto com as ferramentas da Academia.</p></div>
     <div class="tecs">${T.map(([t,d,l,na])=>`<div class="card tec"><h3>${t}</h3><p>${d}</p><ul>${l.map(x=>`<li>${x}</li>`).join("")}</ul><span class="na">${na}</span></div>`).join("")}</div>
-    <div class="card stack"><h2>Ritual da equipe</h2>
+    <div class="card stack"><h2>📆 Ritual da equipe</h2>
       <div class="ritual">
-        <div><b>Todo dia · 10 min</b>Revisão do dia nos flashcards, de preferência antes de abrir o e-mail.</div>
-        <div><b>No deslocamento</b>Um episódio em áudio. Responda às perguntas do fim em voz alta.</div>
-        <div><b>Sexta-feira · 15 min</b>Quiz relâmpago em dupla no café. Quem perder escolhe o tema da semana seguinte.</div>
-        <div><b>Uma vez por mês</b>Aula relâmpago: cada um ensina 10 minutos do que estudou no MBA ou na faculdade (técnica Feynman).</div>
-        <div><b>Fim do mês</b>Quem liderar o ranking escolhe o tema do próximo Papo de Porteira.</div>
+        <div><b>🌅 Todo dia · 10 min</b>Revisão do dia nos flashcards, de preferência antes de abrir o e-mail.</div>
+        <div><b>🚗 No deslocamento</b>Um episódio em áudio. Responda às perguntas do fim em voz alta.</div>
+        <div><b>☕ Sexta-feira · 15 min</b>Quiz relâmpago em dupla no café. Quem perder escolhe o tema da semana seguinte.</div>
+        <div><b>🎤 Uma vez por mês</b>Aula relâmpago: cada um ensina 10 minutos do que estudou no MBA ou na faculdade (técnica Feynman).</div>
+        <div><b>🏆 Fim do mês</b>Quem liderar o ranking escolhe o tema do próximo Papo de Porteira.</div>
       </div></div>`;
 }
 
@@ -678,9 +758,9 @@ function renderCadastrar(arg){
   const aba = arg?.aba || "material";
   const optT = S.trilhas.map(t=>`<option value="${t.id}" ${arg?.trilha===t.id?"selected":""}>${esc(t.titulo)}</option>`).join("");
   const optM = S.trilhas.map(t=>`<optgroup label="${esc(t.titulo)}">${modsDa(t.id).map(m=>`<option value="${m.id}" ${arg?.modulo===m.id?"selected":""}>${esc(m.titulo)}</option>`).join("")}</optgroup>`).join("");
-  const abas = [["material","Material"],["card","Card de estudo"],["modulo","Módulo"],["trilha","Trilha"],["importar","Importar pacote"]];
+  const abas = [["material","📗 Material"],["card","🃏 Card"],["modulo","📦 Módulo"],["trilha","🎓 Trilha"],["importar","📥 Importar pacote"]];
   $("#v-cadastrar").innerHTML = `
-    <div class="stack" style="gap:6px"><span class="eyebrow">Cadastrar</span><h1>Alimentar a Academia</h1><p class="muted">Suba materiais de aula, crie cards e organize trilhas. Arquivos ficam em área privada, visível só para a equipe. Não suba livros inteiros comprados ou baixados: cadastre só o nome como referência.</p></div>
+    <div class="stack" style="gap:6px"><span class="eyebrow">Cadastrar</span><h1>➕ Alimentar a Academia</h1><p class="muted">Suba materiais de aula, crie cards e organize trilhas. Arquivos ficam em área privada, visível só para a equipe. Não suba livros inteiros comprados ou baixados: cadastre só o nome como referência.</p></div>
     <div class="row" role="tablist">${abas.map(([k,l])=>`<button class="btn sm ${k===aba?"primary":""}" data-cab="${k}">${l}</button>`).join("")}</div>
     <div class="card">${({
       material:`<form id="fMat" class="stack">

@@ -62,6 +62,7 @@ button,input,select,textarea{font:inherit;color:inherit}
   .bottomnav{display:flex;justify-content:space-around;position:fixed;left:0;right:0;bottom:0;z-index:6;background:var(--surface);border-top:1px solid var(--line);
     padding:6px max(8px,env(safe-area-inset-right,0px)) calc(6px + env(safe-area-inset-bottom,0px)) max(8px,env(safe-area-inset-left,0px))}
   main{padding-bottom:96px!important}
+  .bottomnav .tab{flex:1 1 0;min-width:0;padding:6px 2px;font-size:.7rem;line-height:1.15;white-space:normal;text-align:center}
 }
 main{padding-block:24px 48px}
 .view{display:flex;flex-direction:column;gap:22px}
@@ -147,6 +148,24 @@ main{padding-block:24px 48px}
 .sec td,.sec th{border:1px solid var(--line);padding:3px 6px;text-align:left}
 .sec th{background:var(--surface-2);font-weight:700}
 .sec td.n,.sec th.n{text-align:right}
+.moldura{position:relative;border:3px double var(--gold);border-radius:8px;padding:22px 16px 16px;background:#FFFDF6;box-shadow:inset 0 0 0 6px #FFFDF6,inset 0 0 0 7px #EBD9A6}
+.moldura::before,.moldura::after{content:"❦";position:absolute;color:var(--gold);font-size:1.3rem;line-height:1}
+.moldura::before{top:2px;left:6px}.moldura::after{bottom:2px;right:6px;transform:rotate(180deg)}
+.info{position:relative}
+.info>svg.ligas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:0;overflow:visible}
+.info>.sec,.info>.centro,.info>.resumo{position:relative;z-index:1}
+.info .centro{background:radial-gradient(circle at 50% 35%,#FFFFFF 0,#FFF8E6 70%);border:4px solid var(--gold);box-shadow:0 0 0 4px #FFF3D0,0 6px 18px rgba(154,106,0,.18);border-radius:42% 42% 30px 30px / 30% 30% 30px 30px}
+.info .centro .ilu{font-size:2.6rem;line-height:1.1;letter-spacing:.06em;filter:drop-shadow(0 3px 2px rgba(0,0,0,.15))}
+.info .centro .frase{font:700 .8rem var(--display);text-transform:uppercase;letter-spacing:.04em;background:linear-gradient(90deg,#E8B436,#F6D67A);color:#5A3E00;padding:5px 12px;border-radius:8px}
+.sec{box-shadow:0 2px 0 rgba(0,0,0,.04)}
+.sec .icone{position:absolute;right:8px;bottom:6px;font-size:2.1rem;line-height:1;opacity:.95;filter:drop-shadow(0 2px 1px rgba(0,0,0,.15));pointer-events:none}
+.sec.comicone{padding-right:52px}
+.sec.post{background:#FFF6B8;border:0;transform:rotate(-1deg);box-shadow:3px 4px 0 rgba(0,0,0,.08)}
+.sec.post>h4{background:#C9A400;color:#3D3000}
+.sec.post::after{content:"📌";position:absolute;top:-14px;right:10px;font-size:1.3rem}
+.info .resumo{background:linear-gradient(90deg,#FFF1CF,#FFF9E8)}
+.info .resumo .trofeu{font-size:2rem}
+.org-ilu{font-size:2.4rem;line-height:1;filter:drop-shadow(0 2px 1px rgba(0,0,0,.15))}
 .info .resumo{grid-column:1/-1;display:flex;gap:14px;align-items:center;flex-wrap:wrap;background:var(--gold-bg);border:2px solid var(--gold);border-radius:14px;padding:12px 16px}
 .info .resumo b{font:800 1rem var(--display);color:var(--gold);text-transform:uppercase}
 .info .resumo span{flex:1 1 300px}
@@ -255,6 +274,15 @@ main{padding-block:24px 48px}
 .tec h3{font-size:1.1rem}
 @media (prefers-reduced-motion:reduce){.flash.virou{animation:none}.trilha:hover,.btn.primary:hover{transform:none}}
 
+.galeria{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:12px}
+.mapc{display:flex;flex-direction:column;align-items:center;text-align:center;gap:6px;padding:16px 10px;cursor:pointer;border:3px double var(--gold);background:radial-gradient(circle at 50% 30%,#FFFFFF,#FFF8E6);transition:transform .15s}
+.mapc.org{border:2px solid #1B1E24;background:#FBFCFE;background-image:repeating-linear-gradient(0deg,transparent 0 19px,#DCE6F2 19px 20px)}
+.mapc:hover{transform:translateY(-3px) rotate(-.5deg)}
+.mapc-ilu{font-size:2rem;letter-spacing:.05em}
+.mapc b{font-family:var(--display);font-size:.95rem;line-height:1.2}
+.mapc small{font-size:.75rem;color:var(--muted)}
+@media (prefers-reduced-motion:reduce){.mapc:hover{transform:none}}
+
 /* técnicas */
 .tecs{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:14px}
 .tec{display:flex;flex-direction:column;gap:8px}
@@ -290,6 +318,7 @@ dialog::backdrop{background:rgba(10,20,14,.55)}
   <section id="v-login" class="view" hidden><div class="card stack login" id="loginBody"></div></section>
   <section id="v-inicio" class="view" hidden></section>
   <section id="v-trilha" class="view" hidden></section>
+  <section id="v-mapas" class="view" hidden></section>
   <section id="v-estudar" class="view" hidden></section>
   <section id="v-tecnicas" class="view" hidden></section>
   <section id="v-cadastrar" class="view" hidden></section>
@@ -322,7 +351,7 @@ const TIPOS = {audio:"🎧 Áudio",pdf:"📄 PDF",planilha:"📊 Planilha",docum
 const S = { user:null, perfil:null, socio:false, trilhas:[], modulos:[], materiais:[], cards:[], prog:new Set(), rev:new Map(), rank:[], trilhaAtual:null };
 
 /* ===== abas ===== */
-const ABAS = [["inicio","🏠 Início"],["estudar","🎮 Estudar"],["tecnicas","💡 Como estudar"],["cadastrar","➕ Cadastrar"]];
+const ABAS = [["inicio","🏠 Início"],["mapas","🗺️ Mapas"],["estudar","🎮 Estudar"],["tecnicas","💡 Como estudar"],["cadastrar","➕ Cadastrar"]];
 let cur = "login";
 function renderTabs(){
   const h = S.user ? ABAS.map(([k,l])=>`<button class="tab" role="tab" data-tab="${k}" aria-selected="${cur===k||(cur==="trilha"&&k==="inicio")}">${l}</button>`).join("") + `<button class="tab" data-sair="1">🚪 Sair</button>` : "";
@@ -332,7 +361,7 @@ function go(k, arg){
   if (!S.user) k = "login";
   cur = k; renderTabs();
   document.querySelectorAll(".view").forEach(v => v.hidden = v.id !== "v-"+k);
-  ({login:renderLogin, inicio:renderInicio, trilha:()=>renderTrilha(arg), estudar:()=>renderEstudar(arg), tecnicas:renderTecnicas, cadastrar:()=>renderCadastrar(arg)})[k]?.();
+  ({login:renderLogin, inicio:renderInicio, trilha:()=>renderTrilha(arg), mapas:renderMapas, estudar:()=>renderEstudar(arg), tecnicas:renderTecnicas, cadastrar:()=>renderCadastrar(arg)})[k]?.();
   try{ history.replaceState(null,"", k==="trilha" ? "#trilha-"+arg : "#"+k); }catch{}
   window.scrollTo({top:0});
 }
@@ -390,7 +419,7 @@ async function entrar(user){
   await carregar();
   const h = location.hash.slice(1);
   if (h.startsWith("trilha-") && S.trilhas.some(t=>t.id===h.slice(7))) go("trilha", h.slice(7));
-  else go(["estudar","tecnicas","cadastrar"].includes(h) ? h : "inicio");
+  else go(["mapas","estudar","tecnicas","cadastrar"].includes(h) ? h : "inicio");
 }
 async function sair(){ await sb.auth.signOut().catch(()=>{}); S.user=null; go("login"); }
 
@@ -583,7 +612,7 @@ function editarTrilha(t){
 /* ===== mapa mental ===== */
 function noOrg(n, raiz){ return `<li><span class="ob${raiz?" raiz":""}">${n.n?`<span class="n">${esc(n.n)}</span>`:""}${esc(n.t)}${n.sub?`<small>${esc(n.sub)}</small>`:""}</span>${(n.filhos||[]).length?`<ul>${n.filhos.map(f=>noOrg(f)).join("")}</ul>`:""}</li>`; }
 function htmlOrg(m){
-  return `<div class="org"><div class="org-top"><div class="org-aviso">⚠️ Pode cair na prova!</div><div class="org-tit"><h3>${esc(m.raiz)}</h3>${m.sub?`<p>${esc(m.sub)}</p>`:""}</div></div>
+  return `<div class="org"><div class="org-top"><div class="org-aviso">⚠️ Pode cair na prova!</div><div class="org-tit"><div class="org-ilu" aria-hidden="true">${ilu(m)}</div><h3>${esc(m.raiz)}</h3>${m.sub?`<p>${esc(m.sub)}</p>`:""}</div></div>
     <div class="ot"><ul>${noOrg(m.arvore, true)}</ul></div>
     <div class="org-pes">${(m.pontos||[]).length?`<div class="org-box"><h5>📌 Pontos importantes</h5><ol>${m.pontos.map(x=>`<li>${esc(x)}</li>`).join("")}</ol></div>`:""}${(m.base||[]).length?`<div class="org-box red"><h5>⚖️ Base legal</h5><ul>${m.base.map(x=>`<li>${esc(x)}</li>`).join("")}</ul></div>`:""}</div>
     ${m.formula?`<div class="org-fx">${esc(m.formula)}</div>`:""}</div>`;
@@ -591,6 +620,10 @@ function htmlOrg(m){
 const EMO_SEC = [[/o que|conceito|definiç/i,"❓"],[/base legal|lei|norma|legal/i,"⚖️"],[/fórmula|cálculo|alíquota|calcul|equaç|fator/i,"🧮"],[/exemplo|caso/i,"📝"],[/dica|cuidado|não errar|boas práticas/i,"💡"],[/quem|porte|sócio/i,"👥"],[/pagamento|das|darf|lucro|dividend/i,"💰"],[/reforma|2026|2027|lc 2/i,"🔄"],[/prazo|opção|vigênc|quando/i,"📅"],[/agro|rural/i,"🌾"],[/veda|não pode|obrigad|exclus|risco/i,"⛔"],[/tabela|anexo|comparativo|índice|margem/i,"📊"],[/ativo|passivo|patrim/i,"🏦"],[/histór|linha do tempo/i,"📜"],[/incentiv|benef/i,"🎁"]];
 const emoSec = t => (EMO_SEC.find(([r])=>r.test(t))||[0,"🔹"])[1];
 const COR_TOM = {add:"var(--c1)", exc:"var(--c2)"};
+const ILU = [[/balan/i,"📋📊🏦"],[/dre|resultado do exerc/i,"📈🧾💰"],[/deprecia/i,"🏭📉🧮"],[/^ativo|ativo na/i,"🏦📦🚜"],[/passivo/i,"🧾⏳💳"],[/dva|valor adicionado/i,"💰🤝🏛️"],[/ética|etica/i,"⚖️📚🤝"],[/cliente|receber/i,"🧑‍💼🧾💵"],[/estoque/i,"📦🏬📋"],[/ppa|ldo|loa|orçament/i,"🏛️📅📊"],[/escritura/i,"📒✍️🧮"],[/payback|vpl|investiment/i,"⏳💵📈"],[/competên|caixa/i,"📅✅💵"],[/giro/i,"⛽💵🔄"],[/cisão|fusão|incorpora|reorganiza/i,"🏢🤝🏢"],[/conceitual|princípio/i,"💡📐📚"],[/presumido/i,"🧾💰📊"],[/lucro real/i,"📚🧮📈"],[/arbitrad/i,"⚖️🔍📊"],[/lalur/i,"📒➕➖"],[/adiç/i,"➕🚫💸"],[/exclus/i,"➖✅💰"],[/remunera|sócio/i,"👔💰📊"],[/holding/i,"🏰👨‍👩‍👧🏡"],[/rouanet|cultura/i,"🎭🎨🎼"],[/simples/i,"🧾🏪📊"],[/alíquota efetiva|anexo/i,"🧮📊🏷️"],[/fator r/i,"👥📊🔢"],[/reforma|ibs|cbs/i,"🔄🏛️🧾"],[/incid|tributo|espécie/i,"🏛️💰⚖️"],[/cpc 32|diferido/i,"🧾⏳🧮"],[/contingên|provis/i,"⚠️⚖️📁"],[/auditoria/i,"🔍📋✅"],[/históri/i,"📜👑⛏️"]];
+const ilu = m => m.ilustra || (ILU.find(([r])=>r.test(m.raiz||""))||[0,"📚💡📊"])[1];
+const ICO = [[/o que|conceito|definiç|é$/i,"🤔"],[/objetivo|para que|finalidade/i,"🎯"],[/base legal|lei|norma|legal|referênc/i,"⚖️"],[/fórmula|cálculo|alíquota|calcul|equaç|fator/i,"🧮"],[/exemplo|caso/i,"📝"],[/dica|cuidado|não errar|boas práticas|lembre/i,"💡"],[/quem|porte|sócio|agentes|pessoal/i,"👥"],[/pagamento|das|darf|lucro|dividend|remunera/i,"💰"],[/reforma|2026|2027|lc 2/i,"🔄"],[/prazo|opção|vigênc|quando|ciclo|tempo/i,"📅"],[/agro|rural/i,"🌾"],[/veda|não pode|obrigad|exclus|risco|ameaç|infraç/i,"⛔"],[/tabela|anexo|comparativo|índice|margem|indicador/i,"📊"],[/ativo|patrim|bens/i,"🏦"],[/passivo|obrigaç|dívida/i,"🧾"],[/históri|linha do tempo/i,"📜"],[/incentiv|benef/i,"🎁"],[/lançamento|contabiliz|registro|escritura/i,"✍️"],[/método|tipos|classifica/i,"🗂️"],[/import|vantag/i,"⭐"],[/estrutura|modelo|componente|elemento|conteúdo/i,"🧩"],[/princíp|ética|dever/i,"🤝"],[/perda|redução|impair/i,"📉"],[/estoque|inventár/i,"📦"],[/cliente|receber/i,"🧑‍💼"]];
+const icoSec = r => r.ic || (ICO.find(([re])=>re.test(r.t))||[0,""])[1];
 function htmlMapa(m){
   if (m.estilo==="organograma") return htmlOrg(m);
   const secs = m.secoes || m.ramos || [];
@@ -602,11 +635,28 @@ function htmlMapa(m){
     r.tabela ? `<div style="overflow-x:auto"><table>${r.tabela.map((l,k)=>`<tr>${l.map((c,j)=>{ const t=k===0?"th":"td"; const n=j>0&&/^[\s(\-−R$\d.,%)]+$/.test(String(c))?' class="n"':""; return `<${t}${n}>${esc(c)}</${t}>`; }).join("")}</tr>`).join("")}</table></div>` : "",
     r.nota ? `<p class="note">${esc(r.nota)}</p>` : ""
   ].join("");
-  return `<div class="info">
-    <div class="centro">${m.num?`<span class="num">${esc(m.num)}</span>`:""}<h3>${esc(m.raiz)}</h3>${m.sub?`<p>${esc(m.sub)}</p>`:""}</div>
-    ${secs.map((r,i)=>`<div class="sec" style="--c:${cor(r,i)}"><h4>${emoSec(r.t)} ${i+1}. ${esc(r.t)}</h4>${corpo(r)}</div>`).join("")}
-    ${m.resumo?`<div class="resumo"><b>🏆 Resumo final</b><span>${esc(m.resumo)}</span></div>`:""}
-  </div>`;
+  return `<div class="moldura"><div class="info">
+    <div class="centro">${m.num?`<span class="num">${esc(m.num)}</span>`:""}<h3>${esc(m.raiz)}</h3>${m.sub?`<p>${esc(m.sub)}</p>`:""}<div class="ilu" aria-hidden="true">${ilu(m)}</div>${m.frase?`<span class="frase">${esc(m.frase)}</span>`:""}</div>
+    ${secs.map((r,i)=>{ const ic=r.tabela?"":icoSec(r); return `<div class="sec ${r.post?"post":""} ${ic?"comicone":""}" style="--c:${cor(r,i)}"><h4>${ic?"":emoSec(r.t)+" "}${i+1}. ${esc(r.t)}</h4>${corpo(r)}${ic?`<span class="icone" aria-hidden="true">${ic}</span>`:""}</div>`; }).join("")}
+    ${m.resumo?`<div class="resumo"><span class="trofeu" aria-hidden="true">🏆</span><b>Resumo final</b><span>${esc(m.resumo)}</span></div>`:""}
+  </div></div>`;
+}
+function ligarMapa(area){
+  const info = area.querySelector(".info"); if (!info) return;
+  info.querySelector("svg.ligas")?.remove();
+  if (getComputedStyle(info).gridTemplateColumns.split(" ").length < 3) return;
+  const c = info.querySelector(".centro").getBoundingClientRect(), b = info.getBoundingClientRect();
+  const cx = c.left + c.width/2 - b.left, cy = c.top + c.height/2 - b.top;
+  const NS="http://www.w3.org/2000/svg"; const sv=document.createElementNS(NS,"svg"); sv.setAttribute("class","ligas"); sv.setAttribute("aria-hidden","true");
+  info.querySelectorAll(".sec").forEach(sec=>{
+    const r=sec.getBoundingClientRect(); const x=r.left+r.width/2-b.left, y=r.top+r.height/2-b.top;
+    const ex = x<cx ? r.right-b.left : x>cx+5 ? r.left-b.left : x, ey = Math.abs(x-cx)<5 ? (y<cy ? r.bottom-b.top : r.top-b.top) : y;
+    const sx = Math.abs(x-cx)<5 ? cx : (x<cx ? c.left-b.left+8 : c.right-b.left-8), sy = Math.abs(x-cx)<5 ? (y<cy ? c.top-b.top : c.bottom-b.top) : cy + (y-cy)*0.35;
+    const mx=(sx+ex)/2; const pth=document.createElementNS(NS,"path");
+    pth.setAttribute("d", Math.abs(x-cx)<5 ? `M${sx},${sy} C${sx},${(sy+ey)/2} ${ex},${(sy+ey)/2} ${ex},${ey}` : `M${sx},${sy} C${mx},${sy} ${mx},${ey} ${ex},${ey}`);
+    pth.setAttribute("fill","none"); pth.setAttribute("stroke", getComputedStyle(sec).borderTopColor); pth.setAttribute("stroke-width","5"); pth.setAttribute("stroke-linecap","round"); pth.setAttribute("opacity",".75");
+    sv.appendChild(pth); });
+  info.prepend(sv);
 }
 function abrirMapa(x){
   abrirDlg(x.titulo, `<div class="row" style="margin-bottom:14px"><button class="btn sm" id="mpOcultar">🙈 Modo desafio: esconder os itens</button><span class="note" id="mpNota"></span></div><div id="mpArea">${htmlMapa(x.conteudo||{})}</div>`);
@@ -616,6 +666,8 @@ function abrirMapa(x){
     $("#mpNota").textContent = on ? "Tente lembrar cada item antes de tocar para revelar." : "";
     a.querySelectorAll(".sec ul li, .org-box li").forEach(li=>{ li.classList.remove("vis"); li.onclick = on ? ()=>li.classList.add("vis") : null; });
   };
+  requestAnimationFrame(()=>ligarMapa($("#mpArea")));
+  if (!window.__ligaRes) { window.__ligaRes=1; addEventListener("resize",()=>{ const a=$("#mpArea"); if(a && $("#dlg").open) ligarMapa(a); }); }
 }
 
 /* ===== estudar ===== */
@@ -726,6 +778,23 @@ async function fimJogo(){
     ${eu?`<p class="note">Você soma ${eu.pontos} pontos e está há ${eu.sequencia} dia${eu.sequencia==1?"":"s"} seguido${eu.sequencia==1?"":"s"} estudando.</p>`:""}
     <div class="row" style="justify-content:center"><button class="btn primary big" id="jDe">${J.tipo==="quiz"?"🔁 Jogar de novo":"🃏 Revisar mais"}</button><button class="btn big" data-tab="inicio">🏠 Voltar ao início</button></div></div>`;
   const a = {...J.arg}; $("#jDe").onclick=()=>go("estudar",a);
+}
+
+/* ===== galeria de mapas ===== */
+let filtroMapa = "";
+function renderMapas(){
+  const ms = S.materiais.filter(x=>x.tipo==="mapa");
+  const porTrilha = S.trilhas.map(t=>({t, l:ms.filter(x=>{ const m=S.modulos.find(mo=>mo.id===x.modulo_id); return m && m.trilha_id===t.id; })})).filter(g=>g.l.length);
+  const f = filtroMapa.trim().toLowerCase();
+  const card = x => { const c=x.conteudo||{}; const org=c.estilo==="organograma"; const ok=S.prog.has(x.id);
+    return `<button class="card mapc ${org?"org":""}" data-mapa="${x.id}"><span class="mapc-ilu" aria-hidden="true">${ilu(c)}</span><b>${esc(c.raiz||x.titulo)}</b><small>${org?"📐 Organograma":"🗺️ Infográfico"}${ok?" · ✅ estudado":""}</small></button>`; };
+  $("#v-mapas").innerHTML = `
+    <div class="stack" style="gap:6px"><span class="eyebrow">Biblioteca visual</span><h1>🗺️ Mapas contábeis</h1><p class="muted">Todos os mapas mentais da Academia num só lugar. Toque para abrir, use o modo desafio 🙈 e marque como estudado.</p></div>
+    <div class="field" style="max-width:420px"><label for="mpBusca">🔎 Buscar mapa</label><input id="mpBusca" value="${esc(filtroMapa)}" placeholder="Ex.: balanço, Simples, LALUR"></div>
+    ${porTrilha.map(g=>{ const l=g.l.filter(x=>!f || (x.titulo+" "+(x.conteudo?.raiz||"")+" "+(x.tema||"")).toLowerCase().includes(f)); return l.length?`<div class="stack"><h2>${TIPO_EMO[g.t.tipo]||"📚"} ${esc(g.t.titulo)} <span class="note">${l.length}</span></h2><div class="galeria">${l.map(card).join("")}</div></div>`:""; }).join("") || `<div class="vazio">Nenhum mapa encontrado.</div>`}`;
+  const v=$("#v-mapas");
+  $("#mpBusca").oninput = e => { filtroMapa=e.target.value; const pos=e.target.selectionStart; renderMapas(); const i=$("#mpBusca"); i.focus(); try{i.setSelectionRange(pos,pos);}catch{} };
+  v.querySelectorAll("[data-mapa]").forEach(b=>b.onclick=()=>{ const x=S.materiais.find(m=>m.id===b.dataset.mapa); if(x) abrirMapa(x); });
 }
 
 /* ===== técnicas ===== */
@@ -908,7 +977,7 @@ function duracaoAudio(f){ return new Promise(ok=>{ try{ const a=new Audio(); a.p
   if (session?.user) await entrar(session.user); else go("login");
   addEventListener("hashchange", () => { if (!S.user) return; const h=location.hash.slice(1);
     if (h.startsWith("trilha-")) { if (cur!=="trilha"||S.trilhaAtual!==h.slice(7)) go("trilha", h.slice(7)); }
-    else if (["inicio","estudar","tecnicas","cadastrar"].includes(h) && h!==cur) go(h); });
+    else if (["inicio","mapas","estudar","tecnicas","cadastrar"].includes(h) && h!==cur) go(h); });
 })();
 </script>
 </body>

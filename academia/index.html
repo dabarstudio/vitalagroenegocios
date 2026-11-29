@@ -283,6 +283,19 @@ main{padding-block:24px 48px}
 .mapc small{font-size:.75rem;color:var(--muted)}
 @media (prefers-reduced-motion:reduce){.mapc:hover{transform:none}}
 
+.modo.semana{border:2px solid var(--gold);background:var(--gold-bg)}
+.modo.telao{border:2px solid var(--brand);background:var(--ok-bg)}
+.card.sexta{background:linear-gradient(90deg,var(--gold-bg),#FFFDF6);border:2px solid var(--gold);gap:12px;flex-wrap:wrap}
+.telao-box{max-width:1100px;margin:0 auto;width:100%}
+.telao-emo{font-size:4rem;line-height:1}
+.telao-t{font-size:clamp(1.8rem,4.5vw,3rem)}
+.telao-p{font-size:1.2rem;color:var(--muted)}
+.telao-q{font:700 clamp(1.4rem,3.4vw,2.4rem)/1.25 var(--display);text-align:center;margin:10px 0}
+.telao-ops .op{font-size:clamp(1rem,2.2vw,1.5rem);padding:16px 18px;cursor:default}
+.telao-ops .op .letra{width:40px;height:40px;font-size:1.1rem}
+.telao-ex{font-size:1.15rem}
+.semana-lista{margin:0;padding-left:4px;list-style:none;display:flex;flex-direction:column;gap:4px}
+
 /* técnicas */
 .tecs{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:14px}
 .tec{display:flex;flex-direction:column;gap:8px}
@@ -500,6 +513,7 @@ function renderInicio(){
         <p class="note">📗 Material concluído: 10 pts · 🃏 card revisado: 1 (2 se acertar) · ⚡ quiz: 5 por acerto + 10 de bônus a partir de 80%.</p>
       </div>
     </div>
+    ${ehSexta()?`<div class="card sexta row" style="justify-content:space-between"><div><b>☕ Hoje é sexta!</b><div class="note">Hora de revisar com o time os ${cardsSemana().length} aprendizados da semana.</div></div><button class="btn primary big" data-estudo="telao">🖥️ Abrir quiz da semana</button></div>`:""}
     <div class="card stack"><div class="row" style="justify-content:space-between"><h2>🏅 Conquistas</h2><span class="note">${cq.filter(c=>c[3]).length} de ${cq.length}</span></div>
       <div class="badges">${cq.map(([e,t,d,ok])=>`<div class="badge ${ok?"on":""}" title="${esc(d)}"><span>${ok?e:"🔒"}</span><b>${esc(t)}</b><small>${esc(d)}</small></div>`).join("")}</div></div>
     <div class="stack"><div class="row" style="justify-content:space-between"><h2>📚 Trilhas</h2><button class="btn sm" data-tab="cadastrar">➕ Nova trilha</button></div>
@@ -676,11 +690,23 @@ function fonteCards(arg){
   if (arg?.modulo) return {lista:cardsDo(arg.modulo), nome:S.modulos.find(m=>m.id===arg.modulo)?.titulo};
   if (arg?.trilha) { const ids=new Set(modsDa(arg.trilha).map(m=>m.id)); return {lista:S.cards.filter(c=>ids.has(c.modulo_id)), nome:S.trilhas.find(t=>t.id===arg.trilha)?.titulo}; }
   if (arg?.tema) return {lista:S.cards.filter(c=>c.tema===arg.tema), nome:arg.tema};
+  if (arg?.semana) return {lista:cardsSemana(), nome:"Aprendizados da semana"};
   return {lista:S.cards, nome:"Todos os cards"};
 }
+const naSemana = d => d && (Date.now()-new Date(d).getTime()) <= 7*864e5;
+function cardsSemana(){
+  const novos = S.cards.filter(c=>naSemana(c.criado_em));
+  if (novos.length >= 10) return novos;
+  // completa com cards dos módulos que receberam material nesta semana
+  const mods = new Set(S.materiais.filter(x=>naSemana(x.criado_em)).map(x=>x.modulo_id));
+  const extra = S.cards.filter(c=>mods.has(c.modulo_id) && !novos.includes(c));
+  return novos.concat(embaralhar(extra)).slice(0, Math.max(novos.length, 15));
+}
+const ehSexta = () => new Date().getDay()===5;
 function renderEstudar(arg){
   if (arg?.modo==="rev") return iniciarRevisao(arg);
   if (arg?.modo==="quiz") return iniciarQuiz(arg);
+  if (arg?.modo==="telao") return iniciarTelao();
   const temas = [...new Set(S.cards.map(c=>c.tema).filter(Boolean))];
   const cx = [1,2,3,4,5].map(n=>[...S.rev.values()].filter(r=>r.caixa===n).length);
   const nunca = S.cards.filter(c=>!S.rev.has(c.id)).length;
@@ -689,6 +715,8 @@ function renderEstudar(arg){
     <div class="modos">
       <button class="card modo" data-m="rev"><span class="big-emo" aria-hidden="true">🃏</span><span class="ic">REPETIÇÃO ESPAÇADA</span><h3>Revisão do dia</h3><p class="muted">Flashcards no método das 5 caixas. Acertou, o card sobe de caixa e volta mais tarde. Errou, volta para a caixa 1.</p><span class="chip gold">${devidos().length} para hoje</span></button>
       <button class="card modo" data-m="quiz"><span class="big-emo" aria-hidden="true">⚡</span><span class="ic">QUIZ RELÂMPAGO</span><h3>10 perguntas, 20 segundos cada</h3><p class="muted">Múltipla escolha contra o relógio, com sequência de acertos. Bom para fazer em dupla no café.</p><span class="chip">${S.cards.length} perguntas no banco</span></button>
+      <button class="card modo semana" data-m="semana"><span class="big-emo" aria-hidden="true">📅</span><span class="ic">QUIZ DA SEMANA</span><h3>Aprendizados dos últimos 7 dias</h3><p class="muted">Só o que entrou na Academia nesta semana. Jogue sozinho para pontuar.</p><span class="chip gold">${cardsSemana().length} perguntas</span></button>
+      <button class="card modo telao" data-m="telao"><span class="big-emo" aria-hidden="true">☕</span><span class="ic">MODO SEXTA · TELÃO</span><h3>Revisão com o time</h3><p class="muted">Pergunta grande na tela da reunião, o time discute, alguém revela a resposta. Placar do time no fim.</p><span class="chip">${ehSexta()?"Hoje é sexta! 🎉":"Toda sexta"}</span></button>
       <button class="card modo" data-m="mapa"><span class="big-emo" aria-hidden="true">🙈</span><span class="ic">MAPA ÀS CEGAS</span><h3>Complete o mapa mental</h3><p class="muted">Os itens do mapa ficam escondidos. Fale em voz alta cada um e toque para conferir.</p><span class="chip">${S.materiais.filter(x=>x.tipo==="mapa").length} mapas</span></button>
     </div>
     <div class="card stack"><h2>📦 Suas caixas</h2>
@@ -696,7 +724,7 @@ function renderEstudar(arg){
       <p class="note">${nunca} cards ainda não estudados. Cards na caixa 5 🏆 já estão na memória de longo prazo.</p></div>
     ${temas.length?`<div class="card stack"><h2>🎯 Quiz por tema</h2><div class="row">${temas.map(t=>`<button class="btn sm" data-tema="${esc(t)}">${esc(t)} <span class="muted">${S.cards.filter(c=>c.tema===t).length}</span></button>`).join("")}</div></div>`:""}`;
   const v=$("#v-estudar");
-  v.querySelectorAll("[data-m]").forEach(b=>b.onclick=()=>{ const m=b.dataset.m; if (m==="mapa") { const ms=S.materiais.filter(x=>x.tipo==="mapa"); if(!ms.length){toast("Nenhum mapa cadastrado.");return;} const x=ms[Math.floor(Math.random()*ms.length)]; abrirMapa(x); $("#mpOcultar").click(); } else go("estudar",{modo:m}); });
+  v.querySelectorAll("[data-m]").forEach(b=>b.onclick=()=>{ const m=b.dataset.m; if (m==="mapa") { const ms=S.materiais.filter(x=>x.tipo==="mapa"); if(!ms.length){toast("Nenhum mapa cadastrado.");return;} const x=ms[Math.floor(Math.random()*ms.length)]; abrirMapa(x); $("#mpOcultar").click(); } else if (m==="semana") go("estudar",{modo:"quiz",semana:1}); else go("estudar",{modo:m}); });
   v.querySelectorAll("[data-tema]").forEach(b=>b.onclick=()=>go("estudar",{modo:"quiz",tema:b.dataset.tema}));
 }
 function iniciarRevisao(arg){
@@ -795,6 +823,50 @@ function renderMapas(){
   const v=$("#v-mapas");
   $("#mpBusca").oninput = e => { filtroMapa=e.target.value; const pos=e.target.selectionStart; renderMapas(); const i=$("#mpBusca"); i.focus(); try{i.setSelectionRange(pos,pos);}catch{} };
   v.querySelectorAll("[data-mapa]").forEach(b=>b.onclick=()=>{ const x=S.materiais.find(m=>m.id===b.dataset.mapa); if(x) abrirMapa(x); });
+}
+
+/* ===== modo sexta (telão) ===== */
+let T = null;
+function iniciarTelao(){
+  const qs = embaralhar(cardsSemana().filter(c=>Array.isArray(c.opcoes)&&c.opcoes.length>=2)).slice(0,10);
+  const novos = S.materiais.filter(x=>naSemana(x.criado_em));
+  if (!qs.length) { $("#v-estudar").innerHTML=`<div class="vazio"><b>Nenhum aprendizado novo nesta semana.</b><span>Cadastre cards ou materiais e volte na sexta. 😉</span><button class="btn" data-tab="estudar">Voltar</button></div>`; return; }
+  T = {qs, i:-1, certo:0, errado:0, novos};
+  passoTelao();
+}
+function passoTelao(){
+  const v = $("#v-estudar");
+  if (T.i < 0) {
+    v.innerHTML = `<div class="telao-box stack" style="gap:18px;text-align:center">
+      <div class="telao-emo" aria-hidden="true">☕📅🏆</div><h1 class="telao-t">Quiz da semana com o time</h1>
+      <p class="telao-p">${T.qs.length} perguntas sobre o que entrou na Academia nos últimos 7 dias.</p>
+      ${T.novos.length?`<div class="card stack" style="text-align:left"><h3>📚 O que entrou nesta semana</h3><ul class="semana-lista">${T.novos.slice(0,12).map(x=>`<li>${(TIPOS[x.tipo]||"").split(" ")[0]} ${esc(x.titulo)}</li>`).join("")}${T.novos.length>12?`<li>… e mais ${T.novos.length-12}</li>`:""}</ul></div>`:""}
+      <div class="row" style="justify-content:center"><button class="btn primary big" id="tlGo">▶️ Começar</button><button class="btn big" id="tlTela">🖥️ Tela cheia</button></div></div>`;
+    $("#tlGo").onclick = ()=>{ T.i=0; passoTelao(); };
+    $("#tlTela").onclick = ()=>{ document.documentElement.requestFullscreen?.().catch(()=>toast("A tela cheia não está disponível aqui.")); };
+    return;
+  }
+  const c = T.qs[T.i];
+  if (!c) {
+    const tot=T.certo+T.errado, pc=tot?T.certo/tot:0; if (pc>=.7) festa();
+    v.innerHTML = `<div class="telao-box stack" style="gap:16px;text-align:center"><div class="telao-emo" aria-hidden="true">${pc>=.7?"🏆🎉":"💪🌱"}</div>
+      <h1 class="telao-t">Placar do time: ${T.certo} de ${tot}</h1><p class="telao-p">${pc>=.7?"Semana bem aprendida! 🌾":"Os temas que escaparam viram pauta da próxima semana."}</p>
+      <div class="row" style="justify-content:center"><button class="btn primary big" id="tlDe">🔁 Jogar de novo</button><button class="btn big" data-tab="inicio">🏠 Início</button></div></div>`;
+    $("#tlDe").onclick = iniciarTelao; return;
+  }
+  const ops = embaralhar(c.opcoes);
+  v.innerHTML = `<div class="telao-box stack" style="gap:18px">
+    <div class="placar"><span>☕ Quiz da semana · ${esc(c.tema||"")}</span><span>❓ ${T.i+1}/${T.qs.length} · 👍 ${T.certo} · 👎 ${T.errado}</span></div>
+    <p class="telao-q">${esc(c.pergunta)}</p>
+    <div class="opcoes telao-ops">${ops.map((o,k)=>`<div class="op" data-op="${k}"><span class="letra">${"ABCDEF"[k]}</span>${esc(o)}</div>`).join("")}</div>
+    <p class="fb ok telao-ex" id="tlEx" hidden></p>
+    <div class="row" style="justify-content:center" id="tlBtns"><button class="btn primary big" id="tlRev">👀 Revelar resposta</button></div></div>`;
+  $("#tlRev").onclick = () => {
+    v.querySelectorAll(".op").forEach((b,i)=>{ if(ops[i]===c.resposta) b.classList.add("certa"); });
+    $("#tlEx").hidden=false; $("#tlEx").textContent = "✅ " + c.resposta + (c.explicacao?" — "+c.explicacao:"");
+    $("#tlBtns").innerHTML = `<button class="btn big" id="tlErr">👎 O time errou</button><button class="btn primary big" id="tlOk">👍 O time acertou</button>`;
+    $("#tlOk").onclick=()=>{ T.certo++; T.i++; passoTelao(); }; $("#tlErr").onclick=()=>{ T.errado++; T.i++; passoTelao(); };
+  };
 }
 
 /* ===== técnicas ===== */

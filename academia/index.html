@@ -23,12 +23,12 @@
   --hand:"Kalam","Comic Sans MS",cursive; --paper:#FBFCFE; --rule:#DCE6F2; --ink:#1B1E24; --red:#C0322B; --blue:#1D4F91;
   --display:"Poppins","Segoe UI",system-ui,sans-serif; --body:"Source Sans 3","Segoe UI",system-ui,sans-serif; --mono:"IBM Plex Mono",ui-monospace,monospace; --r:12px;
 }
-@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+@media (prefers-color-scheme: dark) and (max-width: 0px){:root:not([data-theme="light"]){
   --bg:#0F1712; --surface:#17221A; --surface-2:#1F2D23; --line:#2E4034; --fg:#E6EEE7; --muted:#9DB0A2;
   --brand:#5FBF7F; --brand-2:#79C25B; --leaf:#79C25B; --on-brand:#0B1A10;
   --add:#F08A72; --add-bg:#3A221C; --exc:#6BC1DE; --exc-bg:#163340; --gold:#F2C062; --gold-bg:#3A2E12;
   --ok:#7FD39A; --ok-bg:#163522; --bad:#F2A097; --bad-bg:#3D1C19; --paper:#151A20; --rule:#25303C; --ink:#E8ECF2; --red:#F08A80; --blue:#8DB4EA; color-scheme:dark}}
-:root[data-theme="dark"]{
+:root[data-theme="escuro-desativado"]{
   --bg:#0F1712; --surface:#17221A; --surface-2:#1F2D23; --line:#2E4034; --fg:#E6EEE7; --muted:#9DB0A2;
   --brand:#5FBF7F; --brand-2:#79C25B; --leaf:#79C25B; --on-brand:#0B1A10;
   --add:#F08A72; --add-bg:#3A221C; --exc:#6BC1DE; --exc-bg:#163340; --gold:#F2C062; --gold-bg:#3A2E12;
@@ -281,7 +281,7 @@ const ABAS = [["inicio","Início"],["estudar","Estudar"],["tecnicas","Como estud
 let cur = "login";
 function renderTabs(){
   const h = S.user ? ABAS.map(([k,l])=>`<button class="tab" role="tab" data-tab="${k}" aria-selected="${cur===k||(cur==="trilha"&&k==="inicio")}">${l}</button>`).join("") + `<button class="tab" data-sair="1">Sair</button>` : "";
-  $("#tabsTop").innerHTML = h; $("#tabsBottom").innerHTML = h;
+  $("#tabsTop").innerHTML = h.replace('<button class="tab" data-sair','<a class="tab" href="/vitalagroenegocios/cliente/" title="Voltar à Área Vital">Área Vital</a><button class="tab" data-sair'); $("#tabsBottom").innerHTML = h;
 }
 function go(k, arg){
   if (!S.user) k = "login";

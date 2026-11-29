@@ -1,0 +1,835 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#00582F">
+<meta name="robots" content="noindex">
+<title>Academia Vital</title>
+<link rel="icon" href="/vitalagroenegocios/logo.png">
+<link rel="apple-touch-icon" href="/vitalagroenegocios/logo.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Poppins:wght@600;700&family=Source+Sans+3:wght@400;600;700&family=IBM+Plex+Mono:wght@500&family=Kalam:wght@400;700&display=swap">
+<style>
+/* Layout: área interna de estudo — barra com marca e abas (rodapé no celular), painel com nível e ranking, trilhas por pessoa, módulos com materiais, modo de estudo em jogo */
+:root{
+  color-scheme:light;
+  --bg:#F3F6F1; --surface:#FFFFFF; --surface-2:#E8EFE4; --line:#D3DECD;
+  --fg:#18241B; --muted:#57665A; --brand:#00582F; --brand-2:#007941; --leaf:#79C25B; --on-brand:#FFFFFF;
+  --add:#B0432B; --add-bg:#F8E6E1; --exc:#1D6C88; --exc-bg:#E0EFF4; --gold:#9A6A00; --gold-bg:#FFF1CF;
+  --ok:#1F7A3F; --ok-bg:#E1F2E5; --bad:#B3261E; --bad-bg:#FBE4E1;
+  --c1:#B3261E; --c2:#1D4F91; --c3:#1F7A3F; --c4:#6A3D9A; --c5:#C25E00; --c6:#0F7480;
+  --hand:"Kalam","Comic Sans MS",cursive; --paper:#FBFCFE; --rule:#DCE6F2; --ink:#1B1E24; --red:#C0322B; --blue:#1D4F91;
+  --display:"Poppins","Segoe UI",system-ui,sans-serif; --body:"Source Sans 3","Segoe UI",system-ui,sans-serif; --mono:"IBM Plex Mono",ui-monospace,monospace; --r:12px;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#0F1712; --surface:#17221A; --surface-2:#1F2D23; --line:#2E4034; --fg:#E6EEE7; --muted:#9DB0A2;
+  --brand:#5FBF7F; --brand-2:#79C25B; --leaf:#79C25B; --on-brand:#0B1A10;
+  --add:#F08A72; --add-bg:#3A221C; --exc:#6BC1DE; --exc-bg:#163340; --gold:#F2C062; --gold-bg:#3A2E12;
+  --ok:#7FD39A; --ok-bg:#163522; --bad:#F2A097; --bad-bg:#3D1C19; --paper:#151A20; --rule:#25303C; --ink:#E8ECF2; --red:#F08A80; --blue:#8DB4EA; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0F1712; --surface:#17221A; --surface-2:#1F2D23; --line:#2E4034; --fg:#E6EEE7; --muted:#9DB0A2;
+  --brand:#5FBF7F; --brand-2:#79C25B; --leaf:#79C25B; --on-brand:#0B1A10;
+  --add:#F08A72; --add-bg:#3A221C; --exc:#6BC1DE; --exc-bg:#163340; --gold:#F2C062; --gold-bg:#3A2E12;
+  --ok:#7FD39A; --ok-bg:#163522; --bad:#F2A097; --bad-bg:#3D1C19; --paper:#151A20; --rule:#25303C; --ink:#E8ECF2; --red:#F08A80; --blue:#8DB4EA; color-scheme:dark}
+html{padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--fg);font-family:var(--body);font-size:16px;line-height:1.5}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--surface)}
+img{max-width:100%}
+h1,h2,h3{font-family:var(--display);text-wrap:balance;margin:0;line-height:1.2}
+h1{font-size:clamp(1.5rem,3.5vw,2rem)} h2{font-size:1.25rem} h3{font-size:1.02rem}
+p{margin:0}
+button,input,select,textarea{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--leaf);outline-offset:2px}
+.wrap{max-width:1100px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.top{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var(--surface);border-bottom:1px solid var(--line)}
+.top .wrap{display:flex;align-items:center;gap:12px;padding-block:10px}
+.logo{width:44px;height:44px;border-radius:10px;background:#fff;display:grid;place-items:center;flex:none;border:1px solid var(--line)}
+.logo img{width:36px}
+.brandtxt{min-width:0}
+.brandtxt b{font-family:var(--display);display:block;color:var(--brand)}
+.brandtxt span{font-size:.8rem;color:var(--muted)}
+.spacer{flex:1}
+.tabs{display:flex;gap:4px}
+.tab{border:0;background:none;padding:8px 12px;border-radius:8px;color:var(--muted);font-weight:600;cursor:pointer;white-space:nowrap}
+.tab[aria-selected="true"]{background:var(--surface-2);color:var(--brand)}
+.bottomnav{display:none}
+@media (max-width:820px){
+  .top .tabs{display:none}
+  .bottomnav{display:flex;justify-content:space-around;position:fixed;left:0;right:0;bottom:0;z-index:6;background:var(--surface);border-top:1px solid var(--line);
+    padding:6px max(8px,env(safe-area-inset-right,0px)) calc(6px + env(safe-area-inset-bottom,0px)) max(8px,env(safe-area-inset-left,0px))}
+  main{padding-bottom:96px!important}
+}
+main{padding-block:24px 48px}
+.view{display:flex;flex-direction:column;gap:22px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:18px;min-width:0}
+.stack{display:flex;flex-direction:column;gap:12px}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.muted{color:var(--muted)}
+.eyebrow{font:600 .75rem/1 var(--body);letter-spacing:.09em;text-transform:uppercase;color:var(--brand)}
+.btn{border:1px solid var(--line);background:var(--surface);border-radius:10px;padding:9px 14px;font-weight:600;cursor:pointer;display:inline-flex;align-items:center;gap:6px;text-decoration:none;color:var(--fg)}
+.btn.primary{background:var(--brand);border-color:var(--brand);color:var(--on-brand)}
+.btn.sm{padding:5px 10px;font-size:.88rem}
+.btn:disabled{opacity:.55;cursor:default}
+.linklike{background:none;border:0;color:var(--brand);font-weight:600;cursor:pointer;padding:4px 0}
+.field{display:flex;flex-direction:column;gap:4px;min-width:0}
+.field label{font-weight:600;font-size:.9rem}
+.field input,.field select,.field textarea{border:1px solid var(--line);border-radius:10px;padding:9px 11px;background:var(--surface);width:100%}
+.field textarea{min-height:90px;resize:vertical}
+.grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+@media (max-width:640px){.grid2{grid-template-columns:minmax(0,1fr)}}
+.note{font-size:.88rem;color:var(--muted)}
+.login{max-width:420px;margin:24px auto}
+.toast{position:fixed;left:50%;bottom:calc(84px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--fg);color:var(--bg);padding:10px 16px;border-radius:10px;z-index:20;max-width:90vw}
+
+/* painel */
+.hero{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:16px}
+@media (max-width:820px){.hero{grid-template-columns:minmax(0,1fr)}}
+.nivel{display:flex;gap:16px;align-items:center}
+.selo{flex:none;width:78px;height:78px;border-radius:50%;display:grid;place-items:center;background:var(--surface-2);border:3px solid var(--leaf);font:700 1.6rem var(--display);color:var(--brand)}
+.barra{height:10px;border-radius:99px;background:var(--surface-2);overflow:hidden}
+.barra i{display:block;height:100%;background:linear-gradient(90deg,var(--brand),var(--leaf));border-radius:99px}
+.kpis{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.kpi{background:var(--surface-2);border-radius:10px;padding:10px 12px;display:flex;flex-direction:column}
+.kpi b{font:700 1.35rem var(--display);font-variant-numeric:tabular-nums}
+.kpi span{font-size:.82rem;color:var(--muted)}
+.rank{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+.rank td{padding:7px 4px;border-bottom:1px solid var(--line)}
+.rank td.n{text-align:right;font-family:var(--mono);font-size:.9rem}
+.rank tr.eu td{font-weight:700;color:var(--brand)}
+.pos{display:inline-grid;place-items:center;width:24px;height:24px;border-radius:50%;background:var(--surface-2);font-size:.8rem;font-weight:700}
+.pos.p1{background:var(--gold-bg);color:var(--gold)}
+.trilhas{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:14px}
+.trilha{display:flex;flex-direction:column;gap:10px;cursor:pointer;text-align:left;border-top:4px solid var(--cor,var(--brand))}
+.trilha:hover{border-color:var(--brand)}
+.trilha .pess{font-size:.85rem;color:var(--muted)}
+.chip{display:inline-flex;align-items:center;gap:4px;border-radius:999px;padding:2px 10px;font-size:.78rem;font-weight:600;background:var(--surface-2);color:var(--fg);white-space:nowrap}
+.chip.gold{background:var(--gold-bg);color:var(--gold)}
+.chip.ok{background:var(--ok-bg);color:var(--ok)}
+
+/* trilha */
+.mod{padding:0;overflow:hidden}
+.mod>summary{list-style:none;cursor:pointer;padding:16px 18px;display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.mod>summary::-webkit-details-marker{display:none}
+.mod>summary .tt{flex:1 1 260px;min-width:0}
+.mod[open]>summary{border-bottom:1px solid var(--line)}
+.mats{list-style:none;margin:0;padding:0}
+.mat{display:flex;gap:12px;align-items:center;padding:11px 18px;border-bottom:1px solid var(--line);flex-wrap:wrap}
+.mat:last-child{border-bottom:0}
+.mat .tt{flex:1 1 220px;min-width:0}
+.mat .tt small{display:block;color:var(--muted);font-size:.82rem}
+.tipo{flex:none;width:76px;text-align:center;font:500 .7rem var(--mono);text-transform:uppercase;border-radius:6px;padding:4px 0;background:var(--surface-2);color:var(--muted)}
+.tipo.audio{background:var(--ok-bg);color:var(--ok)} .tipo.mapa{background:var(--exc-bg);color:var(--exc)} .tipo.pdf{background:var(--add-bg);color:var(--add)}
+.feito{display:flex;align-items:center;gap:6px;font-size:.88rem;cursor:pointer;white-space:nowrap}
+.feito input{width:20px;height:20px;accent-color:var(--brand)}
+.player{flex-basis:100%;width:100%}
+.modfoot{display:flex;gap:10px;flex-wrap:wrap;padding:14px 18px;background:var(--surface-2)}
+.vazio{border:2px dashed var(--line);border-radius:var(--r);padding:24px;text-align:center;color:var(--muted);display:flex;flex-direction:column;gap:10px;align-items:center}
+
+/* mapa mental em infográfico: tema no centro, blocos numerados em volta, resumo no rodapé */
+.info{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-auto-flow:dense;gap:16px 14px;padding-top:8px}
+.info .centro{grid-column:2;grid-row:1/span 2;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:8px;text-align:center;
+  border:3px solid var(--gold);border-radius:30px;padding:22px 16px;background:var(--surface)}
+.info .centro .num{width:46px;height:46px;border-radius:50%;display:grid;place-items:center;background:var(--gold-bg);color:var(--gold);font:700 1.2rem var(--display);border:2px solid var(--gold)}
+.info .centro h3{font:800 clamp(1.4rem,3vw,2rem)/1.05 var(--display);color:var(--c1);text-transform:uppercase;letter-spacing:-.01em}
+.info .centro p{font-size:.95rem;color:var(--fg);max-width:30ch}
+.sec{--c:var(--c2);border:2px solid var(--c);border-radius:14px;padding:24px 14px 12px;position:relative;background:var(--surface);min-width:0;display:flex;flex-direction:column;gap:6px}
+.sec>h4{position:absolute;top:-13px;left:12px;right:12px;margin:0;width:max-content;max-width:calc(100% - 24px);background:var(--c);color:#fff;padding:3px 10px;border-radius:8px;font:700 .8rem/1.3 var(--display);text-transform:uppercase;letter-spacing:.02em}
+.sec ul{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:4px;font-size:.92rem}
+.sec ul li{position:relative;padding-left:16px}
+.sec ul li::before{content:"";position:absolute;left:2px;top:.55em;width:7px;height:7px;border-radius:50%;background:var(--c)}
+.sec .fx{font:500 .9rem var(--mono);background:var(--surface-2);border-radius:8px;padding:8px 10px;text-align:center}
+.sec p{font-size:.92rem}
+.sec table{width:100%;border-collapse:collapse;font-size:.82rem;font-variant-numeric:tabular-nums}
+.sec td,.sec th{border:1px solid var(--line);padding:3px 6px;text-align:left}
+.sec th{background:var(--surface-2);font-weight:700}
+.sec td.n,.sec th.n{text-align:right}
+.info .resumo{grid-column:1/-1;display:flex;gap:14px;align-items:center;flex-wrap:wrap;background:var(--gold-bg);border:2px solid var(--gold);border-radius:14px;padding:12px 16px}
+.info .resumo b{font:800 1rem var(--display);color:var(--gold);text-transform:uppercase}
+.info .resumo span{flex:1 1 300px}
+@media (max-width:760px){.info{grid-template-columns:minmax(0,1fr)}.info .centro{grid-column:auto;grid-row:auto}}
+.mapa-oculto .sec ul li{color:transparent;background:var(--surface-2);border-radius:6px;cursor:pointer;user-select:none}
+.mapa-oculto .sec ul li.vis{color:inherit;background:none}
+
+/* organograma em caderno pautado */
+.org{background:var(--paper);background-image:repeating-linear-gradient(0deg,transparent 0 27px,var(--rule) 27px 28px);color:var(--ink);font-family:var(--hand);border-radius:10px;padding:18px 14px;display:flex;flex-direction:column;gap:16px}
+.org-top{display:flex;gap:14px;align-items:flex-start;flex-wrap:wrap}
+.org-aviso{border:2px solid var(--red);color:var(--red);font:700 1rem/1.15 var(--hand);padding:6px 10px;transform:rotate(-2deg);text-transform:uppercase;max-width:150px}
+.org-tit{flex:1;text-align:center;min-width:0}
+.org-tit h3{font:700 clamp(1.6rem,4vw,2.4rem)/1.05 var(--hand);text-transform:uppercase;color:var(--ink)}
+.org-tit p{font-size:1.05rem}
+.ot{overflow-x:auto;padding-bottom:6px}
+.ot>ul{min-width:660px}
+@media (max-width:600px){.org-top{flex-direction:column;align-items:stretch}.org-aviso{max-width:none;align-self:flex-start}}
+.ot ul{display:flex;justify-content:center;padding:18px 0 0;margin:0;position:relative;list-style:none}
+.ot li{position:relative;padding:18px 6px 0;text-align:center;flex:1 1 0;min-width:0}
+.ot li::before,.ot li::after{content:"";position:absolute;top:0;right:50%;width:50%;height:18px;border-top:2px solid var(--ink)}
+.ot li::after{right:auto;left:50%;border-left:2px solid var(--ink)}
+.ot li:only-child::before,.ot li:only-child::after{display:none}
+.ot li:only-child{padding-top:0}
+.ot li:first-child::before,.ot li:last-child::after{border:0 none}
+.ot li:last-child::before{border-right:2px solid var(--ink);border-radius:0 6px 0 0}
+.ot li:first-child::after{border-radius:6px 0 0 0}
+.ot ul ul::before{content:"";position:absolute;top:0;left:50%;height:18px;border-left:2px solid var(--ink)}
+.ot>ul{padding-top:0}
+.ot>ul>li{padding-top:0}.ot>ul>li::before,.ot>ul>li::after{display:none}
+.ob{display:inline-block;border:2px solid var(--ink);background:var(--paper);padding:5px 8px;font:700 1rem/1.15 var(--hand);min-width:84px;max-width:190px;box-shadow:3px 3px 0 var(--rule)}
+.ob small{display:block;font:400 .82rem/1.2 var(--hand)}
+.ob.raiz{font-size:1.25rem;padding:8px 14px;max-width:260px}
+.ob .n{display:inline-grid;place-items:center;width:24px;height:24px;border:2px solid var(--red);color:var(--red);border-radius:50%;font-size:.9rem;margin-right:4px}
+.org-pes{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:14px}
+@media (max-width:700px){.org-pes{grid-template-columns:minmax(0,1fr)}}
+.org-box{border:2px solid var(--blue);padding:10px 12px;font-size:1rem;background:var(--paper)}
+.org-box.red{border-color:var(--red)}
+.org-box h5{margin:0 0 6px;font:700 1.1rem var(--hand);color:var(--blue);text-transform:uppercase}
+.org-box.red h5{color:var(--red)}
+.org-box ol,.org-box ul{margin:0;padding-left:22px;display:flex;flex-direction:column;gap:3px}
+.org-fx{border:2px solid var(--red);padding:8px 12px;text-align:center;font:700 1.1rem var(--hand)}
+.org-fx b{color:var(--red)}
+.mapa-oculto .org-box li{color:transparent;background:var(--rule);cursor:pointer}
+.mapa-oculto .org-box li.vis{color:inherit;background:none}
+
+/* estudo */
+.flash{min-height:250px;display:flex;flex-direction:column;justify-content:center;gap:16px;text-align:center;padding:28px}
+.flash .q{font:600 1.25rem/1.35 var(--display)}
+.flash .a{font-size:1.1rem;color:var(--brand);font-weight:700}
+.flash .ex{color:var(--muted)}
+.opcoes{display:grid;gap:10px}
+.op{border:1px solid var(--line);background:var(--surface);border-radius:10px;padding:12px 14px;text-align:left;cursor:pointer;font-weight:600}
+.op:hover:not(:disabled){border-color:var(--brand)}
+.op.certa{background:var(--ok-bg);border-color:var(--ok);color:var(--ok)}
+.op.errada{background:var(--bad-bg);border-color:var(--bad);color:var(--bad)}
+.tempo{height:6px;border-radius:99px;background:var(--surface-2);overflow:hidden}
+.tempo i{display:block;height:100%;background:var(--gold);transition:width .25s linear}
+.placar{display:flex;gap:10px;flex-wrap:wrap;justify-content:space-between;align-items:center;font-family:var(--mono);font-size:.9rem}
+.caixas{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;text-align:center;font-size:.78rem}
+.caixas div{background:var(--surface-2);border-radius:8px;padding:6px 2px}
+.caixas b{display:block;font:700 1.1rem var(--display)}
+.modos{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px}
+.modo{display:flex;flex-direction:column;gap:8px;text-align:left;cursor:pointer}
+.modo:hover{border-color:var(--brand)}
+.modo .ic{font:700 .72rem var(--mono);color:var(--brand);letter-spacing:.06em}
+
+/* técnicas */
+.tecs{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:14px}
+.tec{display:flex;flex-direction:column;gap:8px}
+.tec ol,.tec ul{margin:0;padding-left:18px;display:flex;flex-direction:column;gap:3px;font-size:.95rem}
+.tec .na{font-size:.85rem;color:var(--brand);font-weight:600}
+.ritual{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px}
+.ritual div{background:var(--surface-2);border-radius:10px;padding:12px}
+.ritual b{display:block;font-family:var(--display)}
+
+dialog{border:1px solid var(--line);border-radius:14px;padding:0;background:var(--surface);color:var(--fg);width:min(980px,calc(100vw - 24px));max-height:calc(100dvh - 40px)}
+dialog::backdrop{background:rgba(10,20,14,.55)}
+.dlg-h{display:flex;gap:10px;align-items:center;padding:14px 18px;border-bottom:1px solid var(--line);position:sticky;top:0;background:var(--surface);z-index:1}
+.dlg-h h2{flex:1;font-size:1.1rem}
+.dlg-b{padding:18px;overflow:auto}
+.texto{white-space:pre-wrap;max-width:72ch;line-height:1.65}
+@media (prefers-reduced-motion:reduce){.tempo i{transition:none}}
+</style>
+<script src="/vitalagroenegocios/config.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.117.2/dist/umd/supabase.js"></script>
+</head>
+<body>
+<header class="top">
+  <div class="wrap">
+    <a class="logo" href="/vitalagroenegocios/" title="Site da Vital"><img src="/vitalagroenegocios/logo.png" alt="Vital Agro &amp; Negócios"></a>
+    <div class="brandtxt"><b>Academia Vital</b><span>Educação continuada da equipe</span></div>
+    <div class="spacer"></div>
+    <nav class="tabs" id="tabsTop" role="tablist" aria-label="Seções"></nav>
+  </div>
+</header>
+<nav class="bottomnav" id="tabsBottom" role="tablist" aria-label="Seções"></nav>
+
+<main class="wrap">
+  <section id="v-login" class="view" hidden><div class="card stack login" id="loginBody"></div></section>
+  <section id="v-inicio" class="view" hidden></section>
+  <section id="v-trilha" class="view" hidden></section>
+  <section id="v-estudar" class="view" hidden></section>
+  <section id="v-tecnicas" class="view" hidden></section>
+  <section id="v-cadastrar" class="view" hidden></section>
+</main>
+
+<dialog id="dlg"><div class="dlg-h"><h2 id="dlgT"></h2><button class="btn sm" id="dlgX" type="button">Fechar</button></div><div class="dlg-b" id="dlgB"></div></dialog>
+<div class="toast" id="toast" role="status" hidden></div>
+
+<script>
+const $ = s => document.querySelector(s);
+const esc = s => String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+let toastT; function toast(m){ const t=$("#toast"); t.textContent=m; t.hidden=false; clearTimeout(toastT); toastT=setTimeout(()=>t.hidden=true,3200); }
+const hoje = () => { const d=new Date(); d.setMinutes(d.getMinutes()-d.getTimezoneOffset()); return d.toISOString().slice(0,10); };
+const maisDias = n => { const d=new Date(); d.setDate(d.getDate()+n); d.setMinutes(d.getMinutes()-d.getTimezoneOffset()); return d.toISOString().slice(0,10); };
+const embaralhar = a => { a=a.slice(); for(let i=a.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [a[i],a[j]]=[a[j],a[i]]; } return a; };
+const slug = s => s.normalize("NFD").replace(/[̀-ͯ]/g,"").replace(/[^a-zA-Z0-9.]+/g,"-").replace(/^-|-$/g,"").toLowerCase().slice(0,80);
+
+const CFG = window.VITAL_CONFIG || {};
+const sb = (window.supabase && CFG.supabaseUrl) ? window.supabase.createClient(CFG.supabaseUrl, CFG.supabaseAnonKey, {auth:{persistSession:true, autoRefreshToken:true}}) : null;
+const APP_URL = location.origin + "/vitalagroenegocios/academia/";
+const BUCKET = "academia";
+
+const NIVEIS = [[0,"Semente"],[100,"Broto"],[300,"Muda"],[600,"Lavoura"],[1000,"Colheita"],[1600,"Safra recorde"],[2500,"Celeiro cheio"]];
+const INTERVALO = [1,2,4,7,15]; // dias até a próxima revisão por caixa (Leitner)
+const TIPOS = {audio:"Áudio",pdf:"PDF",planilha:"Planilha",documento:"Documento",apresentacao:"Slides",mapa:"Mapa",texto:"Texto",link:"Link",outro:"Arquivo"};
+
+const S = { user:null, perfil:null, socio:false, trilhas:[], modulos:[], materiais:[], cards:[], prog:new Set(), rev:new Map(), rank:[], trilhaAtual:null };
+
+/* ===== abas ===== */
+const ABAS = [["inicio","Início"],["estudar","Estudar"],["tecnicas","Como estudar"],["cadastrar","Cadastrar"]];
+let cur = "login";
+function renderTabs(){
+  const h = S.user ? ABAS.map(([k,l])=>`<button class="tab" role="tab" data-tab="${k}" aria-selected="${cur===k||(cur==="trilha"&&k==="inicio")}">${l}</button>`).join("") + `<button class="tab" data-sair="1">Sair</button>` : "";
+  $("#tabsTop").innerHTML = h; $("#tabsBottom").innerHTML = h;
+}
+function go(k, arg){
+  if (!S.user) k = "login";
+  cur = k; renderTabs();
+  document.querySelectorAll(".view").forEach(v => v.hidden = v.id !== "v-"+k);
+  ({login:renderLogin, inicio:renderInicio, trilha:()=>renderTrilha(arg), estudar:()=>renderEstudar(arg), tecnicas:renderTecnicas, cadastrar:()=>renderCadastrar(arg)})[k]?.();
+  try{ history.replaceState(null,"", k==="trilha" ? "#trilha-"+arg : "#"+k); }catch{}
+  window.scrollTo({top:0});
+}
+document.addEventListener("click", e => {
+  const t = e.target.closest("[data-tab]"); if (t) { go(t.dataset.tab); return; }
+  if (e.target.closest("[data-sair]")) sair();
+});
+$("#dlgX").onclick = () => $("#dlg").close();
+$("#dlg").addEventListener("close", () => { $("#dlgB").innerHTML=""; });
+function abrirDlg(t, html){ $("#dlgT").textContent=t; $("#dlgB").innerHTML=html; $("#dlg").showModal(); }
+
+/* ===== login ===== */
+let modoRecuperar = false;
+function renderLogin(){
+  const el = $("#loginBody");
+  if (!sb) { el.innerHTML = `<h2>Academia Vital</h2><p class="muted">O app ainda não foi ligado ao servidor.</p>`; return; }
+  if (modoRecuperar) {
+    el.innerHTML = `<div><div class="eyebrow">Nova senha</div><h2>Crie sua nova senha</h2></div>
+      <div class="field"><label for="ns1">Nova senha</label><input id="ns1" type="password" autocomplete="new-password"></div>
+      <div class="field"><label for="ns2">Repita a senha</label><input id="ns2" type="password" autocomplete="new-password"></div>
+      <p class="note" id="nsErr" role="alert"></p><button class="btn primary" id="nsOk" type="button">Salvar senha</button>`;
+    $("#nsOk").onclick = async () => { const a=$("#ns1").value, b=$("#ns2").value;
+      if (a.length<8 || !/[A-Za-z]/.test(a) || !/[0-9]/.test(a)) { $("#nsErr").textContent="Use pelo menos 8 caracteres, com letras e números."; return; }
+      if (a!==b) { $("#nsErr").textContent="As senhas não conferem."; return; }
+      const {error} = await sb.auth.updateUser({password:a}); if (error) { $("#nsErr").textContent="Não foi possível salvar: "+error.message; return; }
+      modoRecuperar=false; toast("Senha alterada."); const {data:{user}} = await sb.auth.getUser(); if (user) entrar(user); };
+    return;
+  }
+  el.innerHTML = `<div style="text-align:center"><img src="/vitalagroenegocios/logo.png" alt="" style="width:72px"><div class="eyebrow" style="margin-top:8px">Área da equipe</div><h2>Entrar na Academia Vital</h2>
+      <p class="muted" style="margin-top:6px">Para sócios e colaboradores da Vital.</p></div>
+    <form id="fLogin" class="stack" novalidate>
+      <div class="field"><label for="lLogin">Login ou e-mail</label><input id="lLogin" autocomplete="username" autocapitalize="none" spellcheck="false"></div>
+      <div class="field"><label for="lSenha">Senha</label><input id="lSenha" type="password" autocomplete="current-password"></div>
+      <p class="note" id="lErr" role="alert"></p>
+      <button class="btn primary" id="lBtn" type="submit">Entrar</button></form>
+    <button class="linklike" id="lEsq" type="button">Esqueci minha senha</button>
+    <a class="linklike" href="/vitalagroenegocios/" style="text-decoration:none">← Voltar ao site da Vital</a>`;
+  const emailDe = async v => { v=v.trim().toLowerCase(); if (v.includes("@")) return v; const {data}=await sb.rpc("email_do_login",{p_login:v}); return data||""; };
+  $("#fLogin").addEventListener("submit", async e => { e.preventDefault();
+    const v=$("#lLogin").value, s=$("#lSenha").value; if (!v.trim()||!s) { $("#lErr").textContent="Informe login e senha."; return; }
+    $("#lBtn").disabled=true; $("#lBtn").textContent="Verificando…"; $("#lErr").textContent="";
+    try { const email=await emailDe(v); if(!email) throw 0; const {data,error}=await sb.auth.signInWithPassword({email,password:s}); if(error) throw error; await entrar(data.user); }
+    catch { $("#lErr").textContent="Login ou senha incorretos."; $("#lBtn").disabled=false; $("#lBtn").textContent="Entrar"; } });
+  $("#lEsq").onclick = async () => { const v=$("#lLogin").value; if(!v.trim()){ $("#lErr").textContent="Digite seu login ou e-mail acima e toque de novo em Esqueci minha senha."; return; }
+    const email=await emailDe(v); if(email) await sb.auth.resetPasswordForEmail(email,{redirectTo:APP_URL});
+    $("#lErr").textContent="Se o login existir, enviamos um link para o e-mail cadastrado."; };
+}
+async function entrar(user){
+  const {data:perfil} = await sb.from("perfis").select("papel, nome, email, socio").eq("user_id", user.id).maybeSingle();
+  if (!perfil || !["admin","equipe"].includes(perfil.papel)) {
+    if (perfil && perfil.papel==="cliente") { location.href="/vitalagroenegocios/cliente/"; return; }
+    await sb.auth.signOut(); S.user=null; toast("A Academia é só para a equipe Vital."); go("login"); return;
+  }
+  S.user = user; S.perfil = perfil; S.socio = perfil.papel==="admin" || !!perfil.socio;
+  await carregar();
+  const h = location.hash.slice(1);
+  if (h.startsWith("trilha-") && S.trilhas.some(t=>t.id===h.slice(7))) go("trilha", h.slice(7));
+  else go(["estudar","tecnicas","cadastrar"].includes(h) ? h : "inicio");
+}
+async function sair(){ await sb.auth.signOut().catch(()=>{}); S.user=null; go("login"); }
+
+/* ===== dados ===== */
+async function carregar(){
+  const [t,m,ma,c,p,r,rk] = await Promise.all([
+    sb.from("aca_trilhas").select("*").order("ordem").order("criado_em"),
+    sb.from("aca_modulos").select("*").order("ordem").order("criado_em"),
+    sb.from("aca_materiais").select("id,modulo_id,titulo,tipo,arquivo,url,conteudo,duracao_min,tamanho,ordem,tema,criado_por,criado_em").order("ordem").order("criado_em"),
+    sb.from("aca_cards").select("*").order("ordem"),
+    sb.from("aca_progresso").select("material_id").eq("user_id", S.user.id),
+    sb.from("aca_revisoes").select("*").eq("user_id", S.user.id),
+    sb.rpc("aca_ranking")
+  ]);
+  for (const x of [t,m,ma,c,p,r]) if (x.error) { toast("Não foi possível carregar: "+x.error.message); break; }
+  S.trilhas=t.data||[]; S.modulos=m.data||[]; S.materiais=ma.data||[]; S.cards=c.data||[];
+  S.prog=new Set((p.data||[]).map(x=>x.material_id)); S.rev=new Map((r.data||[]).map(x=>[x.card_id,x])); S.rank=rk.data||[];
+}
+async function recarregarRanking(){ const {data}=await sb.rpc("aca_ranking"); if (data) S.rank=data; }
+async function pontuar(tipo, pontos, ref=null){ if (pontos<=0) return; await sb.from("aca_atividade").insert({user_id:S.user.id, tipo, pontos:Math.min(100,pontos), ref}); }
+const modsDa = tid => S.modulos.filter(m=>m.trilha_id===tid);
+const matsDo = mid => S.materiais.filter(x=>x.modulo_id===mid);
+const cardsDo = mid => S.cards.filter(x=>x.modulo_id===mid);
+function nivelDe(xp){ let i=0; while(i+1<NIVEIS.length && xp>=NIVEIS[i+1][0]) i++; const ini=NIVEIS[i][0], fim=NIVEIS[i+1]?.[0]; return {n:i+1, nome:NIVEIS[i][1], pct: fim? Math.round((xp-ini)/(fim-ini)*100):100, falta: fim? fim-xp:0, prox: NIVEIS[i+1]?.[1]}; }
+const devidos = (lista=S.cards) => lista.filter(c=>{ const r=S.rev.get(c.id); return !r || r.proxima<=hoje(); });
+
+/* ===== início ===== */
+function renderInicio(){
+  const eu = S.rank.find(r=>r.user_id===S.user.id) || {pontos:0,dias:0,sequencia:0,pontos_semana:0};
+  const nv = nivelDe(Number(eu.pontos));
+  const nome = (S.perfil.nome||"").split(" ")[0] || "por aqui";
+  const dev = devidos().length;
+  const rk = S.rank.slice().sort((a,b)=>b.pontos_semana-a.pontos_semana||b.pontos-a.pontos);
+  $("#v-inicio").innerHTML = `
+    <div class="hero">
+      <div class="card stack">
+        <div class="nivel"><div class="selo" aria-hidden="true">${nv.n}</div>
+          <div class="stack" style="gap:6px;flex:1;min-width:0"><span class="eyebrow">Nível ${nv.n} · ${esc(nv.nome)}</span>
+            <h1>Bom estudo, ${esc(nome)}</h1>
+            <div class="barra" role="img" aria-label="${nv.pct}% do nível"><i style="width:${nv.pct}%"></i></div>
+            <span class="note">${nv.prox ? `Faltam ${nv.falta} pontos para ${esc(nv.prox)}.` : "Nível máximo. Agora é manter a safra."}</span></div></div>
+        <div class="kpis">
+          <div class="kpi"><b>${eu.pontos}</b><span>pontos no total</span></div>
+          <div class="kpi"><b>${eu.sequencia}</b><span>dia${eu.sequencia==1?"":"s"} seguido${eu.sequencia==1?"":"s"}</span></div>
+          <div class="kpi"><b>${dev}</b><span>cards para hoje</span></div>
+        </div>
+        <div class="row"><button class="btn primary" data-estudo="rev" ${dev?"":"disabled"}>Revisar ${dev} card${dev==1?"":"s"}</button><button class="btn" data-estudo="quiz">Quiz relâmpago</button></div>
+      </div>
+      <div class="card stack">
+        <div class="row" style="justify-content:space-between"><h2>Ranking da semana</h2><span class="note">últimos 7 dias</span></div>
+        <table class="rank"><tbody>${rk.map((r,i)=>`<tr class="${r.user_id===S.user.id?"eu":""}"><td style="width:32px"><span class="pos ${i===0&&r.pontos_semana>0?"p1":""}">${i+1}</span></td><td>${esc(r.nome)}</td><td class="n">${r.pontos_semana} pts</td><td class="n muted">${r.sequencia}d</td></tr>`).join("") || `<tr><td>Ninguém pontuou ainda.</td></tr>`}</tbody></table>
+        <p class="note">Material concluído vale 10 pontos, cada card revisado vale 1 (2 se acertar) e o quiz vale 5 por acerto, com bônus de 10 a partir de 80%.</p>
+      </div>
+    </div>
+    <div class="stack"><div class="row" style="justify-content:space-between"><h2>Trilhas</h2><button class="btn sm" data-tab="cadastrar">Nova trilha</button></div>
+      <div class="trilhas">${S.trilhas.map(cardTrilha).join("") || `<div class="vazio">Nenhuma trilha ainda.</div>`}</div></div>`;
+  $("#v-inicio").querySelectorAll("[data-trilha]").forEach(b=>b.onclick=()=>go("trilha", b.dataset.trilha));
+  $("#v-inicio").querySelectorAll("[data-estudo]").forEach(b=>b.onclick=()=>go("estudar",{modo:b.dataset.estudo}));
+}
+function cardTrilha(t){
+  const mods = modsDa(t.id), mats = mods.flatMap(m=>matsDo(m.id)), feitos = mats.filter(x=>S.prog.has(x.id)).length;
+  const pct = mats.length ? Math.round(feitos/mats.length*100) : 0;
+  const ncards = mods.reduce((s,m)=>s+cardsDo(m.id).length,0);
+  return `<button class="card trilha" data-trilha="${t.id}" style="--cor:${esc(t.cor||"var(--brand)")}">
+    <div class="row" style="justify-content:space-between"><span class="chip">${esc(t.tipo)}</span>${pct===100&&mats.length?`<span class="chip ok">Concluída</span>`:""}</div>
+    <h3>${esc(t.titulo)}</h3>
+    <span class="pess">${esc([t.pessoa,t.instituicao].filter(Boolean).join(" · ") || "Instituição a definir")}</span>
+    <div class="barra"><i style="width:${pct}%"></i></div>
+    <span class="note">${mods.length} módulo${mods.length==1?"":"s"} · ${mats.length} materiais · ${ncards} cards · você fez ${pct}%</span></button>`;
+}
+
+/* ===== trilha ===== */
+function renderTrilha(id){
+  const t = S.trilhas.find(x=>x.id===id); if (!t) { go("inicio"); return; }
+  S.trilhaAtual = id;
+  const mods = modsDa(id);
+  $("#v-trilha").innerHTML = `
+    <div class="stack" style="gap:8px"><button class="linklike" data-tab="inicio" style="align-self:flex-start">← Todas as trilhas</button>
+      <span class="eyebrow">${esc(t.tipo)}${t.instituicao?" · "+esc(t.instituicao):""}</span><h1>${esc(t.titulo)}</h1>
+      <p class="muted">${esc(t.descricao || (t.pessoa ? "Trilha de "+t.pessoa+"." : ""))}</p>
+      <div class="row"><button class="btn sm" id="tEdit">Editar trilha</button><button class="btn sm" id="tMod">Novo módulo</button>${mods.some(m=>cardsDo(m.id).length)?`<button class="btn sm primary" id="tQuiz">Quiz da trilha</button>`:""}</div></div>
+    ${mods.length ? mods.map((m,i)=>blocoModulo(m,i===0)).join("") : `<div class="vazio"><b>Nenhum módulo ainda.</b><span>Cadastre a primeira disciplina e suba os materiais de aula.</span><button class="btn primary" id="tMod2">Cadastrar o primeiro módulo</button></div>`}`;
+  const v = $("#v-trilha");
+  $("#tEdit").onclick = () => editarTrilha(t);
+  [$("#tMod"),$("#tMod2")].forEach(b=>b&&(b.onclick=()=>go("cadastrar",{aba:"modulo",trilha:id})));
+  $("#tQuiz") && ($("#tQuiz").onclick=()=>go("estudar",{modo:"quiz",trilha:id}));
+  v.querySelectorAll("[data-feito]").forEach(c=>c.onchange=()=>marcar(c.dataset.feito, c.checked));
+  v.querySelectorAll("[data-abrir]").forEach(b=>b.onclick=()=>abrirMaterial(b.dataset.abrir, b));
+  v.querySelectorAll("[data-apagar]").forEach(b=>b.onclick=()=>apagarMaterial(b.dataset.apagar));
+  v.querySelectorAll("[data-mod-estudo]").forEach(b=>b.onclick=()=>go("estudar",{modo:b.dataset.modo, modulo:b.dataset.modEstudo}));
+  v.querySelectorAll("[data-add-mat]").forEach(b=>b.onclick=()=>go("cadastrar",{aba:"material",modulo:b.dataset.addMat}));
+}
+function blocoModulo(m, aberto){
+  const mats = matsDo(m.id), cs = cardsDo(m.id), feitos = mats.filter(x=>S.prog.has(x.id)).length, dev = devidos(cs).length;
+  const grupos = {}; mats.forEach(x=>{ const g=x.tema||""; (grupos[g]=grupos[g]||[]).push(x); });
+  return `<details class="card mod" ${aberto?"open":""}><summary>
+      <div class="tt"><h3>${esc(m.titulo)}</h3><span class="note">${esc(m.professor||"")}${m.professor?" · ":""}${feitos} de ${mats.length} concluídos · ${cs.length} cards</span></div>
+      <div class="barra" style="width:120px"><i style="width:${mats.length?Math.round(feitos/mats.length*100):0}%"></i></div></summary>
+    ${m.descricao?`<p class="muted" style="padding:12px 18px 0">${esc(m.descricao)}</p>`:""}
+    ${Object.entries(grupos).map(([g,l])=>`${g?`<div class="eyebrow" style="padding:14px 18px 4px">${esc(g)}</div>`:""}<ul class="mats">${l.map(linhaMaterial).join("")}</ul>`).join("") || `<p class="note" style="padding:14px 18px">Nenhum material neste módulo.</p>`}
+    <div class="modfoot">${cs.length?`<button class="btn sm primary" data-mod-estudo="${m.id}" data-modo="rev">Revisar cards (${dev} para hoje)</button><button class="btn sm" data-mod-estudo="${m.id}" data-modo="quiz">Quiz do módulo</button>`:""}<button class="btn sm" data-add-mat="${m.id}">Adicionar material</button></div></details>`;
+}
+function linhaMaterial(x){
+  const pode = S.socio || x.criado_por===S.user.id;
+  const info = [x.duracao_min?Math.round(x.duracao_min)+" min":"", x.tamanho?(x.tamanho/1048576).toFixed(1).replace(".",",")+" MB":""].filter(Boolean).join(" · ");
+  const acao = x.tipo==="audio"?"Ouvir": x.tipo==="mapa"?"Ver mapa": x.tipo==="texto"?"Ler": x.tipo==="link"?"Abrir link":"Abrir";
+  return `<li class="mat" id="mat-${x.id}"><span class="tipo ${x.tipo}">${TIPOS[x.tipo]||x.tipo}</span>
+    <div class="tt">${esc(x.titulo)}${info?`<small>${info}</small>`:""}</div>
+    <button class="btn sm" data-abrir="${x.id}">${acao}</button>
+    <label class="feito"><input type="checkbox" data-feito="${x.id}" ${S.prog.has(x.id)?"checked":""}> Concluído</label>
+    ${pode?`<button class="linklike" data-apagar="${x.id}" aria-label="Apagar ${esc(x.titulo)}" style="color:var(--muted)">Apagar</button>`:""}</li>`;
+}
+async function marcar(id, on){
+  if (on) { const {error}=await sb.from("aca_progresso").insert({user_id:S.user.id, material_id:id}); if (error && error.code!=="23505") { toast("Não foi possível salvar."); return; } S.prog.add(id); await pontuar("material",10,id); toast("+10 pontos. Material concluído."); }
+  else { await sb.from("aca_progresso").delete().eq("user_id",S.user.id).eq("material_id",id); await sb.from("aca_atividade").delete().eq("user_id",S.user.id).eq("tipo","material").eq("ref",id); S.prog.delete(id); }
+  await recarregarRanking();
+}
+async function urlAssinada(path, baixar){ const {data,error}=await sb.storage.from(BUCKET).createSignedUrl(path, 3600, baixar?{download:baixar}:undefined); if(error) throw error; return data.signedUrl; }
+async function abrirMaterial(id, btn){
+  const x = S.materiais.find(m=>m.id===id); if (!x) return;
+  try {
+    if (x.tipo==="mapa") { abrirMapa(x); return; }
+    if (x.tipo==="texto") { const {data}=await sb.from("aca_materiais").select("texto").eq("id",id).single(); abrirDlg(x.titulo, `<div class="texto">${esc(data?.texto||"")}</div>`); return; }
+    if (x.tipo==="link") { window.open(x.url,"_blank","noopener"); return; }
+    if (x.tipo==="audio") {
+      const li = $("#mat-"+id); if (li.querySelector("audio")) return;
+      btn.disabled = true; const u = await urlAssinada(x.arquivo);
+      li.insertAdjacentHTML("beforeend", `<audio class="player" controls preload="metadata" src="${esc(u)}"></audio>`);
+      const a = li.querySelector("audio"); a.play().catch(()=>{});
+      a.addEventListener("ended", ()=>{ const c=li.querySelector("[data-feito]"); if (c && !c.checked) { c.checked=true; marcar(id,true); } });
+      btn.disabled = false; return;
+    }
+    const ext = (x.arquivo||"").split(".").pop();
+    const u = await urlAssinada(x.arquivo, x.tipo==="pdf" ? undefined : slug(x.titulo)+"."+ext);
+    window.open(u, "_blank", "noopener");
+  } catch(e) { btn.disabled=false; toast("Não foi possível abrir: "+(e.message||e)); }
+}
+async function apagarMaterial(id){
+  const x = S.materiais.find(m=>m.id===id); if (!x) return;
+  const li = $("#mat-"+id);
+  if (!li.dataset.conf) { li.dataset.conf="1"; li.querySelector("[data-apagar]").textContent="Confirmar exclusão"; li.querySelector("[data-apagar]").style.color="var(--bad)"; return; }
+  if (x.arquivo) await sb.storage.from(BUCKET).remove([x.arquivo]);
+  const {error} = await sb.from("aca_materiais").delete().eq("id",id);
+  if (error) { toast("Não foi possível apagar."); return; }
+  S.materiais = S.materiais.filter(m=>m.id!==id); toast("Material apagado."); renderTrilha(S.trilhaAtual);
+}
+function editarTrilha(t){
+  abrirDlg("Editar trilha", `<form id="fT" class="stack">
+    <div class="grid2"><div class="field"><label for="etT">Título</label><input id="etT" value="${esc(t.titulo)}" required></div>
+    <div class="field"><label for="etTi">Tipo</label><select id="etTi">${["MBA","Graduação","Pós-graduação","Curso","Educação continuada"].map(o=>`<option ${o===t.tipo?"selected":""}>${o}</option>`).join("")}</select></div>
+    <div class="field"><label for="etI">Instituição</label><input id="etI" value="${esc(t.instituicao||"")}"></div>
+    <div class="field"><label for="etP">De quem é a trilha</label><input id="etP" value="${esc(t.pessoa||"")}"></div></div>
+    <div class="field"><label for="etD">Descrição</label><textarea id="etD">${esc(t.descricao||"")}</textarea></div>
+    <button class="btn primary" type="submit">Salvar</button></form>`);
+  $("#fT").onsubmit = async e => { e.preventDefault();
+    const d = {titulo:$("#etT").value.trim(), tipo:$("#etTi").value, instituicao:$("#etI").value.trim()||null, pessoa:$("#etP").value.trim()||null, descricao:$("#etD").value.trim()||null};
+    if (!d.titulo) return;
+    const {error} = await sb.from("aca_trilhas").update(d).eq("id",t.id); if (error) { toast("Não foi possível salvar."); return; }
+    Object.assign(t,d); $("#dlg").close(); toast("Trilha atualizada."); renderTrilha(t.id); };
+}
+
+/* ===== mapa mental ===== */
+function noOrg(n, raiz){ return `<li><span class="ob${raiz?" raiz":""}">${n.n?`<span class="n">${esc(n.n)}</span>`:""}${esc(n.t)}${n.sub?`<small>${esc(n.sub)}</small>`:""}</span>${(n.filhos||[]).length?`<ul>${n.filhos.map(f=>noOrg(f)).join("")}</ul>`:""}</li>`; }
+function htmlOrg(m){
+  return `<div class="org"><div class="org-top"><div class="org-aviso">Pode cair na prova!</div><div class="org-tit"><h3>${esc(m.raiz)}</h3>${m.sub?`<p>${esc(m.sub)}</p>`:""}</div></div>
+    <div class="ot"><ul>${noOrg(m.arvore, true)}</ul></div>
+    <div class="org-pes">${(m.pontos||[]).length?`<div class="org-box"><h5>Pontos importantes</h5><ol>${m.pontos.map(x=>`<li>${esc(x)}</li>`).join("")}</ol></div>`:""}${(m.base||[]).length?`<div class="org-box red"><h5>Base legal</h5><ul>${m.base.map(x=>`<li>${esc(x)}</li>`).join("")}</ul></div>`:""}</div>
+    ${m.formula?`<div class="org-fx">${esc(m.formula)}</div>`:""}</div>`;
+}
+const COR_TOM = {add:"var(--c1)", exc:"var(--c2)"};
+function htmlMapa(m){
+  if (m.estilo==="organograma") return htmlOrg(m);
+  const secs = m.secoes || m.ramos || [];
+  const cor = (r,i) => COR_TOM[r.tom] || `var(--c${(i%6)+1})`;
+  const corpo = r => [
+    r.texto ? `<p>${esc(r.texto)}</p>` : "",
+    r.formula ? `<div class="fx">${esc(r.formula)}</div>` : "",
+    (r.itens||[]).length ? `<ul>${r.itens.map(i=>`<li>${esc(i)}</li>`).join("")}</ul>` : "",
+    r.tabela ? `<div style="overflow-x:auto"><table>${r.tabela.map((l,k)=>`<tr>${l.map((c,j)=>{ const t=k===0?"th":"td"; const n=j>0&&/^[\s(\-−R$\d.,%)]+$/.test(String(c))?' class="n"':""; return `<${t}${n}>${esc(c)}</${t}>`; }).join("")}</tr>`).join("")}</table></div>` : "",
+    r.nota ? `<p class="note">${esc(r.nota)}</p>` : ""
+  ].join("");
+  return `<div class="info">
+    <div class="centro">${m.num?`<span class="num">${esc(m.num)}</span>`:""}<h3>${esc(m.raiz)}</h3>${m.sub?`<p>${esc(m.sub)}</p>`:""}</div>
+    ${secs.map((r,i)=>`<div class="sec" style="--c:${cor(r,i)}"><h4>${i+1}. ${esc(r.t)}</h4>${corpo(r)}</div>`).join("")}
+    ${m.resumo?`<div class="resumo"><b>Resumo final</b><span>${esc(m.resumo)}</span></div>`:""}
+  </div>`;
+}
+function abrirMapa(x){
+  abrirDlg(x.titulo, `<div class="row" style="margin-bottom:14px"><button class="btn sm" id="mpOcultar">Modo desafio: esconder os itens</button><span class="note" id="mpNota"></span></div><div id="mpArea">${htmlMapa(x.conteudo||{})}</div>`);
+  $("#mpOcultar").onclick = () => {
+    const a=$("#mpArea"); const on=a.classList.toggle("mapa-oculto");
+    $("#mpOcultar").textContent = on ? "Mostrar tudo" : "Modo desafio: esconder os itens";
+    $("#mpNota").textContent = on ? "Tente lembrar cada item antes de tocar para revelar." : "";
+    a.querySelectorAll(".sec ul li, .org-box li").forEach(li=>{ li.classList.remove("vis"); li.onclick = on ? ()=>li.classList.add("vis") : null; });
+  };
+}
+
+/* ===== estudar ===== */
+let J = null; // sessão de jogo
+function fonteCards(arg){
+  if (arg?.modulo) return {lista:cardsDo(arg.modulo), nome:S.modulos.find(m=>m.id===arg.modulo)?.titulo};
+  if (arg?.trilha) { const ids=new Set(modsDa(arg.trilha).map(m=>m.id)); return {lista:S.cards.filter(c=>ids.has(c.modulo_id)), nome:S.trilhas.find(t=>t.id===arg.trilha)?.titulo}; }
+  if (arg?.tema) return {lista:S.cards.filter(c=>c.tema===arg.tema), nome:arg.tema};
+  return {lista:S.cards, nome:"Todos os cards"};
+}
+function renderEstudar(arg){
+  if (arg?.modo==="rev") return iniciarRevisao(arg);
+  if (arg?.modo==="quiz") return iniciarQuiz(arg);
+  const temas = [...new Set(S.cards.map(c=>c.tema).filter(Boolean))];
+  const cx = [1,2,3,4,5].map(n=>[...S.rev.values()].filter(r=>r.caixa===n).length);
+  const nunca = S.cards.filter(c=>!S.rev.has(c.id)).length;
+  $("#v-estudar").innerHTML = `
+    <div class="stack" style="gap:6px"><span class="eyebrow">Modo estudo</span><h1>Aprender jogando</h1><p class="muted">Escolha um jeito de estudar. Tudo conta ponto para o ranking da equipe.</p></div>
+    <div class="modos">
+      <button class="card modo" data-m="rev"><span class="ic">REPETIÇÃO ESPAÇADA</span><h3>Revisão do dia</h3><p class="muted">Flashcards no método das 5 caixas. Acertou, o card sobe de caixa e volta mais tarde. Errou, volta para a caixa 1.</p><span class="chip gold">${devidos().length} para hoje</span></button>
+      <button class="card modo" data-m="quiz"><span class="ic">QUIZ RELÂMPAGO</span><h3>10 perguntas, 20 segundos cada</h3><p class="muted">Múltipla escolha contra o relógio, com sequência de acertos. Bom para fazer em dupla no café.</p><span class="chip">${S.cards.length} perguntas no banco</span></button>
+      <button class="card modo" data-m="mapa"><span class="ic">MAPA ÀS CEGAS</span><h3>Complete o mapa mental</h3><p class="muted">Os itens do mapa ficam escondidos. Fale em voz alta cada um e toque para conferir.</p><span class="chip">${S.materiais.filter(x=>x.tipo==="mapa").length} mapas</span></button>
+    </div>
+    <div class="card stack"><h2>Suas caixas</h2>
+      <div class="caixas">${cx.map((n,i)=>`<div><b>${n}</b>Caixa ${i+1}<br><span class="muted">a cada ${INTERVALO[i]} dia${INTERVALO[i]>1?"s":""}</span></div>`).join("")}</div>
+      <p class="note">${nunca} cards ainda não estudados. Cards na caixa 5 já estão na memória de longo prazo.</p></div>
+    ${temas.length?`<div class="card stack"><h2>Quiz por tema</h2><div class="row">${temas.map(t=>`<button class="btn sm" data-tema="${esc(t)}">${esc(t)} <span class="muted">${S.cards.filter(c=>c.tema===t).length}</span></button>`).join("")}</div></div>`:""}`;
+  const v=$("#v-estudar");
+  v.querySelectorAll("[data-m]").forEach(b=>b.onclick=()=>{ const m=b.dataset.m; if (m==="mapa") { const ms=S.materiais.filter(x=>x.tipo==="mapa"); if(!ms.length){toast("Nenhum mapa cadastrado.");return;} const x=ms[Math.floor(Math.random()*ms.length)]; abrirMapa(x); $("#mpOcultar").click(); } else go("estudar",{modo:m}); });
+  v.querySelectorAll("[data-tema]").forEach(b=>b.onclick=()=>go("estudar",{modo:"quiz",tema:b.dataset.tema}));
+}
+function iniciarRevisao(arg){
+  const {lista,nome} = fonteCards(arg);
+  let fila = devidos(lista);
+  if (!fila.length) fila = embaralhar(lista).slice(0,10);
+  J = {tipo:"rev", fila:embaralhar(fila).slice(0,20), i:0, acertos:0, pts:0, nome, arg};
+  if (!J.fila.length) { $("#v-estudar").innerHTML=`<div class="vazio"><b>Sem cards por aqui.</b><button class="btn" data-tab="cadastrar">Cadastrar cards</button></div>`; return; }
+  passoRevisao();
+}
+function passoRevisao(){
+  const c = J.fila[J.i];
+  if (!c) return fimJogo();
+  const r = S.rev.get(c.id);
+  $("#v-estudar").innerHTML = `
+    <div class="placar"><span>Revisão · ${esc(J.nome||"")}</span><span>${J.i+1} de ${J.fila.length} · caixa ${r?r.caixa:1}</span></div>
+    <div class="card flash"><span class="eyebrow">${esc(c.tema||"")}</span><p class="q">${esc(c.pergunta)}</p>
+      <div id="fResp" hidden class="stack"><p class="a">${esc(c.resposta)}</p>${c.explicacao?`<p class="ex">${esc(c.explicacao)}</p>`:""}</div>
+      <div class="row" style="justify-content:center" id="fBtns"><button class="btn primary" id="fVer">Mostrar resposta</button></div></div>
+    <div class="row"><button class="linklike" id="fSair">Encerrar revisão</button></div>`;
+  $("#fSair").onclick = fimJogo;
+  $("#fVer").onclick = () => { $("#fResp").hidden=false; $("#fBtns").innerHTML=`<button class="btn" id="fErr">Errei</button><button class="btn primary" id="fOk">Acertei</button>`;
+    $("#fErr").onclick=()=>responderCard(c,false); $("#fOk").onclick=()=>responderCard(c,true); $("#fOk").focus(); };
+  $("#fVer").focus();
+}
+async function responderCard(c, ok){
+  const r = S.rev.get(c.id) || {caixa:1,acertos:0,erros:0};
+  const caixa = ok ? Math.min(5,(S.rev.has(c.id)?r.caixa+1:2)) : 1;
+  const novo = {user_id:S.user.id, card_id:c.id, caixa, proxima:maisDias(ok?INTERVALO[caixa-1]:1), acertos:r.acertos+(ok?1:0), erros:r.erros+(ok?0:1), atualizado_em:new Date().toISOString()};
+  S.rev.set(c.id, novo); J.pts += ok?2:1; if (ok) J.acertos++;
+  sb.from("aca_revisoes").upsert(novo).then(({error})=>{ if(error) toast("Revisão não salva: "+error.message); });
+  J.i++; passoRevisao();
+}
+function iniciarQuiz(arg){
+  const {lista,nome} = fonteCards(arg);
+  const qs = embaralhar(lista.filter(c=>Array.isArray(c.opcoes)&&c.opcoes.length>=2)).slice(0,10);
+  if (!qs.length) { $("#v-estudar").innerHTML=`<div class="vazio"><b>Ainda não há perguntas de múltipla escolha aqui.</b><button class="btn" data-tab="cadastrar">Cadastrar cards</button></div>`; return; }
+  J = {tipo:"quiz", fila:qs, i:0, acertos:0, seq:0, melhor:0, nome, arg};
+  passoQuiz();
+}
+let quizTimer=null;
+function passoQuiz(){
+  clearInterval(quizTimer);
+  const c = J.fila[J.i]; if (!c) return fimJogo();
+  const ops = embaralhar(c.opcoes);
+  $("#v-estudar").innerHTML = `
+    <div class="placar"><span>Quiz · ${esc(J.nome||"")}</span><span>Pergunta ${J.i+1}/${J.fila.length} · ${J.acertos} acertos · sequência ${J.seq}</span></div>
+    <div class="tempo" aria-hidden="true"><i id="qT" style="width:100%"></i></div>
+    <div class="card stack" style="gap:16px"><span class="eyebrow">${esc(c.tema||"")}</span><p class="q" style="font:600 1.15rem/1.35 var(--display)">${esc(c.pergunta)}</p>
+      <div class="opcoes">${ops.map((o,k)=>`<button class="op" data-op="${k}">${esc(o)}</button>`).join("")}</div>
+      <p id="qEx" class="muted" hidden></p><div class="row" id="qNext" hidden><button class="btn primary" id="qProx">${J.i+1<J.fila.length?"Próxima":"Ver resultado"}</button></div></div>`;
+  let resto = 20; const t0=Date.now();
+  const responder = k => {
+    clearInterval(quizTimer);
+    const certo = k!=null && ops[k]===c.resposta;
+    document.querySelectorAll(".op").forEach((b,i)=>{ b.disabled=true; if(ops[i]===c.resposta) b.classList.add("certa"); else if(i===k) b.classList.add("errada"); });
+    if (certo) { J.acertos++; J.seq++; J.melhor=Math.max(J.melhor,J.seq); } else J.seq=0;
+    $("#qEx").hidden=false; $("#qEx").textContent = (k==null?"Tempo esgotado. ":certo?"Isso! ":"Não foi dessa vez. ") + (c.explicacao||"");
+    $("#qNext").hidden=false; $("#qProx").onclick=()=>{ J.i++; passoQuiz(); }; $("#qProx").focus();
+  };
+  document.querySelectorAll(".op").forEach(b=>b.onclick=()=>responder(+b.dataset.op));
+  quizTimer = setInterval(()=>{ resto = 20-(Date.now()-t0)/1000; const el=$("#qT"); if(el) el.style.width=Math.max(0,resto/20*100)+"%"; if (resto<=0) responder(null); }, 250);
+}
+async function fimJogo(){
+  clearInterval(quizTimer);
+  let pts, txt;
+  if (J.tipo==="quiz") { const n=J.fila.length, pct=n?J.acertos/n:0; pts = J.acertos*5 + (pct>=.8?10:0);
+    txt = `${J.acertos} de ${n} certas (${Math.round(pct*100)}%). Melhor sequência: ${J.melhor}.` + (pct>=.8?" Bônus de 10 pontos pela nota.":"");
+    await pontuar("quiz", pts); }
+  else { pts = J.pts; txt = `${J.i} cards revisados, ${J.acertos} acertos. Os que você errou voltam amanhã.`; await pontuar("card", pts); }
+  await recarregarRanking();
+  const eu = S.rank.find(r=>r.user_id===S.user.id);
+  $("#v-estudar").innerHTML = `<div class="card flash"><span class="eyebrow">Sessão concluída</span><p class="q">+${pts} pontos</p><p class="muted">${esc(txt)}</p>
+    ${eu?`<p class="note">Você soma ${eu.pontos} pontos e está há ${eu.sequencia} dia${eu.sequencia==1?"":"s"} seguido${eu.sequencia==1?"":"s"} estudando.</p>`:""}
+    <div class="row" style="justify-content:center"><button class="btn primary" id="jDe">${J.tipo==="quiz"?"Jogar de novo":"Revisar mais"}</button><button class="btn" data-tab="inicio">Voltar ao início</button></div></div>`;
+  const a = {...J.arg}; $("#jDe").onclick=()=>go("estudar",a);
+}
+
+/* ===== técnicas ===== */
+function renderTecnicas(){
+  const T = [
+    ["Repetição espaçada","Revisar pouco e muitas vezes, com intervalos que crescem: 1, 2, 4, 7 e 15 dias. É o que a Revisão do dia faz sozinha.",["10 minutos por dia valem mais que 2 horas na véspera","Errou? O card volta amanhã, sem culpa"],"Na Academia: Estudar → Revisão do dia"],
+    ["Recordação ativa","Tentar lembrar antes de olhar a resposta. O esforço de buscar na memória é o que fixa o conteúdo.",["Leia a pergunta, responda em voz alta, só depois revele","No mapa às cegas, diga o item antes de tocar"],"Na Academia: flashcards e mapa às cegas"],
+    ["Técnica Feynman","Explicar o tema com palavras simples, como para um cliente produtor rural. Onde travar é onde falta estudo.",["Escolha um tema do módulo","Explique em 3 minutos sem termo técnico","Volte ao material no ponto em que travou"],"Na Vital: vira pauta do Papo de Porteira"],
+    ["Mapa mental","Uma ideia no centro, ramos para os grandes tópicos e poucas palavras em cada item. Ajuda a ver o todo antes dos detalhes.",["Monte o seu antes de abrir o mapa pronto","Compare e acrescente o que faltou","Use cor: vermelho para o que aumenta imposto, azul para o que reduz"],"Na Academia: material do tipo Mapa"],
+    ["Áudio em movimento","Ouvir o resumo no carro, na estrada ou caminhando. Depois, responder às perguntas de revisão do fim do episódio.",["Velocidade 1,25× na segunda escuta","Pause na revisão e responda antes do áudio"],"Na Academia: episódios em áudio"],
+    ["Intercalar temas","Misturar assuntos parecidos (Presumido, Real, Arbitrado) em vez de estudar um bloco só. Força o cérebro a diferenciar.",["Faça o quiz da trilha inteira, não só do módulo","Pergunte-se: em qual regime isso muda?"],"Na Academia: Quiz da trilha"],
+    ["Pomodoro com placar","25 minutos de foco e 5 de pausa. A cada bloco, um quiz relâmpago para medir o que ficou.",["Celular longe da mesa","Anote a pontuação e tente bater no dia seguinte"],"Na Academia: Quiz relâmpago"],
+    ["Caso real da carteira","Aplicar o conteúdo em um cliente da Vital (sem expor dados): qual regime, quais adições, quanto economiza.",["Escolha um cliente por semana","Leve a conclusão para a reunião de sócios"],"Na Vital: estudo vira proposta"],
+  ];
+  $("#v-tecnicas").innerHTML = `
+    <div class="stack" style="gap:6px"><span class="eyebrow">Aprendizagem acelerada</span><h1>Como estudar na Vital</h1><p class="muted">Técnicas com base em ciência cognitiva, adaptadas à rotina de um escritório que atende o agro. Use junto com as ferramentas da Academia.</p></div>
+    <div class="tecs">${T.map(([t,d,l,na])=>`<div class="card tec"><h3>${t}</h3><p>${d}</p><ul>${l.map(x=>`<li>${x}</li>`).join("")}</ul><span class="na">${na}</span></div>`).join("")}</div>
+    <div class="card stack"><h2>Ritual da equipe</h2>
+      <div class="ritual">
+        <div><b>Todo dia · 10 min</b>Revisão do dia nos flashcards, de preferência antes de abrir o e-mail.</div>
+        <div><b>No deslocamento</b>Um episódio em áudio. Responda às perguntas do fim em voz alta.</div>
+        <div><b>Sexta-feira · 15 min</b>Quiz relâmpago em dupla no café. Quem perder escolhe o tema da semana seguinte.</div>
+        <div><b>Uma vez por mês</b>Aula relâmpago: cada um ensina 10 minutos do que estudou no MBA ou na faculdade (técnica Feynman).</div>
+        <div><b>Fim do mês</b>Quem liderar o ranking escolhe o tema do próximo Papo de Porteira.</div>
+      </div></div>`;
+}
+
+/* ===== cadastrar ===== */
+function renderCadastrar(arg){
+  const aba = arg?.aba || "material";
+  const optT = S.trilhas.map(t=>`<option value="${t.id}" ${arg?.trilha===t.id?"selected":""}>${esc(t.titulo)}</option>`).join("");
+  const optM = S.trilhas.map(t=>`<optgroup label="${esc(t.titulo)}">${modsDa(t.id).map(m=>`<option value="${m.id}" ${arg?.modulo===m.id?"selected":""}>${esc(m.titulo)}</option>`).join("")}</optgroup>`).join("");
+  const abas = [["material","Material"],["card","Card de estudo"],["modulo","Módulo"],["trilha","Trilha"],["importar","Importar pacote"]];
+  $("#v-cadastrar").innerHTML = `
+    <div class="stack" style="gap:6px"><span class="eyebrow">Cadastrar</span><h1>Alimentar a Academia</h1><p class="muted">Suba materiais de aula, crie cards e organize trilhas. Arquivos ficam em área privada, visível só para a equipe. Não suba livros inteiros comprados ou baixados: cadastre só o nome como referência.</p></div>
+    <div class="row" role="tablist">${abas.map(([k,l])=>`<button class="btn sm ${k===aba?"primary":""}" data-cab="${k}">${l}</button>`).join("")}</div>
+    <div class="card">${({
+      material:`<form id="fMat" class="stack">
+        <div class="grid2"><div class="field"><label for="cmM">Módulo</label><select id="cmM" required>${optM}</select></div>
+        <div class="field"><label for="cmTp">Tipo</label><select id="cmTp">${Object.entries(TIPOS).map(([k,l])=>`<option value="${k}">${l}</option>`).join("")}</select></div>
+        <div class="field"><label for="cmT">Título</label><input id="cmT" required></div>
+        <div class="field"><label for="cmG">Tema (opcional)</label><input id="cmG" placeholder="Ex.: Lucro Real"></div></div>
+        <div class="field" id="cmArqF"><label for="cmA">Arquivo (até 50 MB)</label><input id="cmA" type="file"></div>
+        <div class="field" id="cmUrlF" hidden><label for="cmU">Endereço do link</label><input id="cmU" type="url" placeholder="https://"></div>
+        <div class="field" id="cmTxF" hidden><label for="cmTx">Texto</label><textarea id="cmTx" style="min-height:180px"></textarea></div>
+        <div class="field" id="cmMpF" hidden><label for="cmMp">Mapa mental</label><textarea id="cmMp" style="min-height:180px" placeholder="Primeira linha: tema central&#10;Ramo: item; item; item&#10;Outro ramo: item; item"></textarea><span class="note">Uma linha por ramo. Comece o ramo com + para destacar em vermelho ou − para azul.</span></div>
+        <p class="note" id="cmErr" role="alert"></p><button class="btn primary" id="cmOk" type="submit">Salvar material</button></form>`,
+      card:`<form id="fCard" class="stack">
+        <div class="grid2"><div class="field"><label for="ccM">Módulo</label><select id="ccM" required>${optM}</select></div>
+        <div class="field"><label for="ccG">Tema</label><input id="ccG" placeholder="Ex.: Lucro Presumido"></div></div>
+        <div class="field"><label for="ccP">Pergunta</label><textarea id="ccP" required style="min-height:70px"></textarea></div>
+        <div class="field"><label for="ccR">Resposta certa</label><input id="ccR" required></div>
+        <div class="grid2"><div class="field"><label for="ccE1">Alternativa errada 1</label><input id="ccE1"></div><div class="field"><label for="ccE2">Alternativa errada 2</label><input id="ccE2"></div><div class="field"><label for="ccE3">Alternativa errada 3</label><input id="ccE3"></div></div>
+        <div class="field"><label for="ccX">Explicação (aparece depois da resposta)</label><textarea id="ccX" style="min-height:60px"></textarea></div>
+        <span class="note">Sem alternativas erradas, o card entra só nos flashcards. Com elas, entra também no quiz.</span>
+        <button class="btn primary" type="submit">Salvar card</button></form>`,
+      modulo:`<form id="fMod" class="stack"><div class="grid2">
+        <div class="field"><label for="cdT">Trilha</label><select id="cdT" required>${optT}</select></div>
+        <div class="field"><label for="cdN">Disciplina ou módulo</label><input id="cdN" required></div>
+        <div class="field"><label for="cdP">Professor</label><input id="cdP"></div>
+        <div class="field"><label for="cdO">Ordem</label><input id="cdO" type="number" value="0"></div></div>
+        <div class="field"><label for="cdD">Descrição</label><textarea id="cdD"></textarea></div>
+        <button class="btn primary" type="submit">Salvar módulo</button></form>`,
+      trilha:`<form id="fTri" class="stack"><div class="grid2">
+        <div class="field"><label for="ctT">Título</label><input id="ctT" required placeholder="Ex.: MBA em Gestão Financeira"></div>
+        <div class="field"><label for="ctTi">Tipo</label><select id="ctTi">${["MBA","Graduação","Pós-graduação","Curso","Educação continuada"].map(o=>`<option>${o}</option>`).join("")}</select></div>
+        <div class="field"><label for="ctI">Instituição</label><input id="ctI"></div>
+        <div class="field"><label for="ctP">De quem é a trilha</label><input id="ctP" value="${esc(S.perfil.nome||"")}"></div></div>
+        <div class="field"><label for="ctD">Descrição</label><textarea id="ctD"></textarea></div>
+        <button class="btn primary" type="submit">Criar trilha</button></form>`,
+      importar:`<div class="stack"><h2>Importar pacote</h2>
+        <p class="muted">Um pacote é um arquivo .zip com um manifest.json e a pasta arquivos. Ele cria trilhas, módulos, materiais e cards de uma vez. O que já existir com o mesmo título é mantido, sem duplicar.</p>
+        <div class="field"><label for="ipZ">Arquivo do pacote (.zip)</label><input id="ipZ" type="file" accept=".zip,application/zip"></div>
+        <button class="btn primary" id="ipOk" type="button">Importar</button>
+        <div class="barra" id="ipBar" hidden><i style="width:0%"></i></div>
+        <p class="note" id="ipSt" role="status"></p><ul class="note" id="ipLog" style="margin:0;padding-left:18px"></ul></div>`
+    })[aba]}</div>`;
+  const v=$("#v-cadastrar");
+  v.querySelectorAll("[data-cab]").forEach(b=>b.onclick=()=>renderCadastrar({...arg, aba:b.dataset.cab}));
+  if (aba==="importar") $("#ipOk").onclick = importarPacote;
+  if (aba==="material") {
+    const ajusta=()=>{ const t=$("#cmTp").value; $("#cmArqF").hidden=["link","texto","mapa"].includes(t); $("#cmUrlF").hidden=t!=="link"; $("#cmTxF").hidden=t!=="texto"; $("#cmMpF").hidden=t!=="mapa"; };
+    $("#cmTp").onchange=ajusta; ajusta();
+    $("#cmA").onchange=()=>{ const f=$("#cmA").files[0]; if(!f) return; if(!$("#cmT").value) $("#cmT").value=f.name.replace(/\.[^.]+$/,""); const e=f.name.split(".").pop().toLowerCase(); const tp={mp3:"audio",m4a:"audio",wav:"audio",ogg:"audio",pdf:"pdf",xlsx:"planilha",xls:"planilha",csv:"planilha",docx:"documento",doc:"documento",pptx:"apresentacao",pptm:"apresentacao",ppt:"apresentacao"}[e]; if(tp) { $("#cmTp").value=tp; ajusta(); } };
+    $("#fMat").onsubmit = async e => { e.preventDefault(); const btn=$("#cmOk"); $("#cmErr").textContent="";
+      const mid=$("#cmM").value, tipo=$("#cmTp").value, titulo=$("#cmT").value.trim(); if(!mid||!titulo){ $("#cmErr").textContent="Escolha o módulo e dê um título."; return; }
+      const reg = {modulo_id:mid, tipo, titulo, tema:$("#cmG").value.trim()||null, ordem:matsDo(mid).length+1};
+      try {
+        btn.disabled=true; btn.textContent="Enviando…";
+        if (tipo==="link") { reg.url=$("#cmU").value.trim(); if(!/^https?:\/\//.test(reg.url)) throw new Error("Informe um link começando com https://"); }
+        else if (tipo==="texto") { reg.texto=$("#cmTx").value; }
+        else if (tipo==="mapa") { reg.conteudo = lerMapa($("#cmMp").value); if(!reg.conteudo.ramos.length) throw new Error("Escreva ao menos um ramo no formato Ramo: item; item"); }
+        else { const f=$("#cmA").files[0]; if(!f) throw new Error("Escolha o arquivo."); if (f.size>50*1048576) throw new Error("O arquivo passa de 50 MB.");
+          const m=S.modulos.find(x=>x.id===mid); const path=`${m.trilha_id}/${mid}/${Date.now()}-${slug(f.name)}`;
+          const {error}=await sb.storage.from(BUCKET).upload(path,f,{contentType:f.type||undefined}); if(error) throw error;
+          reg.arquivo=path; reg.tamanho=f.size;
+          if (tipo==="audio") reg.duracao_min = await duracaoAudio(f); }
+        const {data,error}=await sb.from("aca_materiais").insert(reg).select("id,modulo_id,titulo,tipo,arquivo,url,conteudo,duracao_min,tamanho,ordem,tema,criado_por,criado_em").single(); if(error) throw error;
+        S.materiais.push(data); await pontuar("cadastro",5,data.id); toast("Material salvo. +5 pontos por alimentar a Academia.");
+        go("trilha", S.modulos.find(x=>x.id===mid).trilha_id);
+      } catch(err){ $("#cmErr").textContent = err.message || "Não foi possível salvar."; btn.disabled=false; btn.textContent="Salvar material"; } };
+  }
+  if (aba==="card") $("#fCard").onsubmit = async e => { e.preventDefault();
+    const r=$("#ccR").value.trim(), erradas=[$("#ccE1").value,$("#ccE2").value,$("#ccE3").value].map(s=>s.trim()).filter(Boolean);
+    const reg={modulo_id:$("#ccM").value, tema:$("#ccG").value.trim()||null, pergunta:$("#ccP").value.trim(), resposta:r, opcoes: erradas.length?[r,...erradas]:null, explicacao:$("#ccX").value.trim()||null};
+    if(!reg.pergunta||!r||!reg.modulo_id) { toast("Preencha módulo, pergunta e resposta."); return; }
+    const {data,error}=await sb.from("aca_cards").insert(reg).select("*").single(); if(error){ toast("Não foi possível salvar: "+error.message); return; }
+    S.cards.push(data); await pontuar("cadastro",3,data.id); toast("Card salvo. +3 pontos."); renderCadastrar({aba:"card", modulo:reg.modulo_id}); };
+  if (aba==="modulo") $("#fMod").onsubmit = async e => { e.preventDefault();
+    const reg={trilha_id:$("#cdT").value, titulo:$("#cdN").value.trim(), professor:$("#cdP").value.trim()||null, ordem:+$("#cdO").value||0, descricao:$("#cdD").value.trim()||null};
+    if(!reg.trilha_id||!reg.titulo) return;
+    const {data,error}=await sb.from("aca_modulos").insert(reg).select("*").single(); if(error){ toast("Não foi possível salvar: "+error.message); return; }
+    S.modulos.push(data); toast("Módulo criado."); go("trilha", reg.trilha_id); };
+  if (aba==="trilha") $("#fTri").onsubmit = async e => { e.preventDefault();
+    const reg={titulo:$("#ctT").value.trim(), tipo:$("#ctTi").value, instituicao:$("#ctI").value.trim()||null, pessoa:$("#ctP").value.trim()||null, descricao:$("#ctD").value.trim()||null, ordem:S.trilhas.length+1};
+    if(!reg.titulo) return;
+    const {data,error}=await sb.from("aca_trilhas").insert(reg).select("*").single(); if(error){ toast("Não foi possível salvar: "+error.message); return; }
+    S.trilhas.push(data); toast("Trilha criada."); go("trilha", data.id); };
+}
+let jszipP=null;
+function carregarJSZip(){ return jszipP ||= new Promise((ok,err)=>{ if(window.JSZip) return ok(window.JSZip); const sc=document.createElement("script"); sc.src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"; sc.onload=()=>ok(window.JSZip); sc.onerror=()=>{ jszipP=null; err(new Error("Não foi possível carregar o leitor de .zip.")); }; document.head.appendChild(sc); }); }
+const MIME = {mp3:"audio/mpeg",m4a:"audio/mp4",pdf:"application/pdf",xlsx:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",docx:"application/vnd.openxmlformats-officedocument.wordprocessingml.document",pptx:"application/vnd.openxmlformats-officedocument.presentationml.presentation",pptm:"application/vnd.ms-powerpoint.presentation.macroEnabled.12"};
+async function importarPacote(){
+  const f=$("#ipZ").files[0]; const st=$("#ipSt"), log=$("#ipLog"), bar=$("#ipBar"), btn=$("#ipOk");
+  const L = m => { log.insertAdjacentHTML("beforeend", `<li>${esc(m)}</li>`); };
+  if (!f) { st.textContent="Escolha o arquivo .zip do pacote."; return; }
+  btn.disabled=true; log.innerHTML=""; bar.hidden=false; st.textContent="Abrindo o pacote…";
+  try {
+    const JSZip = await carregarJSZip(); const zip = await JSZip.loadAsync(f);
+    const mf = zip.file("manifest.json"); if (!mf) throw new Error("O pacote não tem manifest.json.");
+    const man = JSON.parse(await mf.async("string"));
+    const tarefas = []; (man.trilhas||[]).forEach(t=>(t.modulos||[]).forEach(m=>{ (m.materiais||[]).forEach(()=>tarefas.push(1)); (m.cards||[]).length&&tarefas.push(1); }));
+    let feito=0, novos={t:0,m:0,mat:0,c:0,pul:0}; const passo=()=>{ feito++; bar.firstElementChild.style.width=Math.round(feito/Math.max(1,tarefas.length)*100)+"%"; };
+    for (const t of man.trilhas||[]) {
+      let tr = S.trilhas.find(x=>x.titulo===t.titulo);
+      if (!tr) { const {data,error}=await sb.from("aca_trilhas").insert({titulo:t.titulo,tipo:t.tipo||"Curso",instituicao:t.instituicao||null,pessoa:t.pessoa||null,descricao:t.descricao||null,cor:t.cor||null,ordem:t.ordem||0}).select("*").single(); if(error) throw error; tr=data; S.trilhas.push(tr); novos.t++; L("Trilha criada: "+t.titulo); }
+      for (const m of t.modulos||[]) {
+        let mo = S.modulos.find(x=>x.trilha_id===tr.id && x.titulo===m.titulo);
+        if (!mo) { const {data,error}=await sb.from("aca_modulos").insert({trilha_id:tr.id,titulo:m.titulo,professor:m.professor||null,descricao:m.descricao||null,ordem:m.ordem||0}).select("*").single(); if(error) throw error; mo=data; S.modulos.push(mo); novos.m++; }
+        for (const x of m.materiais||[]) {
+          st.textContent = `Enviando: ${x.titulo}`;
+          if (S.materiais.some(y=>y.modulo_id===mo.id && y.titulo===x.titulo)) { novos.pul++; passo(); continue; }
+          const reg = {modulo_id:mo.id, titulo:x.titulo, tipo:x.tipo, tema:x.tema||null, ordem:x.ordem||0, conteudo:x.conteudo||null, texto:x.texto||null, url:x.url||null, duracao_min:x.duracao_min||null};
+          if (x.arquivo) { const zf = zip.file(x.arquivo); if (!zf) { L("Arquivo não encontrado no pacote: "+x.arquivo); passo(); continue; }
+            const blob = await zf.async("blob"); const ext = x.arquivo.split(".").pop().toLowerCase();
+            const path = `${tr.id}/${mo.id}/${Date.now()}-${slug(x.arquivo.split("/").pop())}`;
+            const {error:eu} = await sb.storage.from(BUCKET).upload(path, blob, {contentType: MIME[ext]||"application/octet-stream"});
+            if (eu) { L(`Falhou o envio de ${x.titulo}: ${eu.message}`); passo(); continue; }
+            reg.arquivo = path; reg.tamanho = blob.size; }
+          const {data,error} = await sb.from("aca_materiais").insert(reg).select("id,modulo_id,titulo,tipo,arquivo,url,conteudo,duracao_min,tamanho,ordem,tema,criado_por,criado_em").single();
+          if (error) { L(`Falhou ${x.titulo}: ${error.message}`); } else { S.materiais.push(data); novos.mat++; }
+          passo();
+        }
+        if ((m.cards||[]).length) {
+          const existentes = new Set(S.cards.filter(c=>c.modulo_id===mo.id).map(c=>c.pergunta));
+          const lote = m.cards.filter(c=>!existentes.has(c.pergunta)).map(c=>({modulo_id:mo.id, tema:c.tema||null, pergunta:c.pergunta, resposta:c.resposta, opcoes:c.opcoes||null, explicacao:c.explicacao||null, ordem:c.ordem||0}));
+          if (lote.length) { const {data,error}=await sb.from("aca_cards").insert(lote).select("*"); if(error) L("Falhou ao salvar cards: "+error.message); else { S.cards.push(...data); novos.c+=data.length; } }
+          passo();
+        }
+      }
+    }
+    st.textContent = `Pronto: ${novos.t} trilhas, ${novos.m} módulos, ${novos.mat} materiais e ${novos.c} cards novos.` + (novos.pul?` ${novos.pul} materiais já existiam e foram mantidos.`:"");
+    if (novos.mat) await pontuar("cadastro", Math.min(100, novos.mat*2));
+  } catch(e) { st.textContent = "Não foi possível importar: " + (e.message||e); }
+  btn.disabled=false;
+}
+function lerMapa(txt){
+  const ls = txt.split("\n").map(s=>s.trim()).filter(Boolean); const raiz = (ls.shift()||"Mapa").replace(/:$/,"");
+  const ramos = ls.map(l=>{ let tom=""; if(/^[+]/.test(l)){tom="add";l=l.slice(1).trim();} else if(/^[-−]/.test(l)){tom="exc";l=l.slice(1).trim();}
+    const i=l.indexOf(":"); const t=(i>0?l.slice(0,i):l).trim(); const itens=i>0?l.slice(i+1).split(";").map(s=>s.trim()).filter(Boolean):[]; return {t,itens,tom}; });
+  return {raiz, ramos};
+}
+function duracaoAudio(f){ return new Promise(ok=>{ try{ const a=new Audio(); a.preload="metadata"; a.onloadedmetadata=()=>{ ok(isFinite(a.duration)?Math.round(a.duration/6)/10:null); URL.revokeObjectURL(a.src); }; a.onerror=()=>ok(null); a.src=URL.createObjectURL(f); }catch{ ok(null); } }); }
+
+/* ===== início do app ===== */
+(async () => {
+  if (!sb) { go("login"); return; }
+  sb.auth.onAuthStateChange(ev => { if (ev==="PASSWORD_RECOVERY") { modoRecuperar = true; go("login"); } });
+  const {data:{session}} = await sb.auth.getSession();
+  if (session?.user) await entrar(session.user); else go("login");
+  addEventListener("hashchange", () => { if (!S.user) return; const h=location.hash.slice(1);
+    if (h.startsWith("trilha-")) { if (cur!=="trilha"||S.trilhaAtual!==h.slice(7)) go("trilha", h.slice(7)); }
+    else if (["inicio","estudar","tecnicas","cadastrar"].includes(h) && h!==cur) go(h); });
+})();
+</script>
+</body>
+</html>

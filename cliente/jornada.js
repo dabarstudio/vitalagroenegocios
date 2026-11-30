@@ -139,7 +139,7 @@ const CSS = `
 .jor-docs{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:8px}
 .jor-doc{display:flex;gap:10px;align-items:center;text-align:left;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:10px 12px;cursor:pointer;font:inherit;color:inherit}
 .jor-doc:hover{border-color:var(--brand);box-shadow:0 0 0 2px var(--leaf)}
-.jor-doc .i{display:flex}.jor-ico{display:inline-flex;align-items:center;justify-content:center;width:40px;height:40px;border-radius:12px;font-size:1.3rem;flex-shrink:0;vertical-align:middle}.jor-dt .jor-ico{width:30px;height:30px;font-size:1rem;border-radius:9px;margin-right:4px}.jor-doc b{display:block;font-size:.95rem;line-height:1.2}.jor-doc span{font-size:.78rem;color:var(--muted)}
+.jor-doc .i{display:flex}.jor-ico{display:inline-flex;align-items:center;justify-content:center;width:40px;height:40px;border-radius:12px;font-size:1.3rem;flex-shrink:0;vertical-align:middle}.jor-dt .jor-ico{width:30px;height:30px;font-size:1rem;border-radius:9px;margin-right:4px}.jor-doc span.jor-ico{font-size:1.35rem;line-height:1;color:inherit}.jor-doc b{display:block;font-size:.95rem;line-height:1.2}.jor-doc span{font-size:.78rem;color:var(--muted)}
 .jor-novo{display:inline-block;background:#FF8A3D;color:#fff;font-size:.66rem;font-weight:800;border-radius:8px;padding:0 6px;margin-left:4px;vertical-align:1px}
 .jor-mdocs{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
 .jor-mdocs button{border:1px solid var(--line);background:var(--surface);border-radius:10px;padding:4px 9px;font-size:.82rem;cursor:pointer;color:inherit}

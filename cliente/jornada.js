@@ -54,8 +54,10 @@ const AUTO = [
   {k:"das", ic:"💳", t:"Guia do imposto (DAS)", re:/\bdas\b|guia/i},
   {k:"certidao", ic:"🏅", t:"Certidão negativa", re:/certid/i, ext:["Emitir a certidão federal","https://www.gov.br/receitafederal/pt-br/servicos/certidoes/emitir-certidao"]},
   {k:"prolabore", ic:"💼", t:"Pró-labore (recibo ou plano)", re:/pr[oó][-_ ]?labore|holerite/i},
-  {k:"relatorio", ic:"📊", t:"Relatórios da Vital", re:/relat[oó]rio|\bdre\b|fluxo|diagn[oó]stico|planejamento|estrat[eé]gia|^plano|[ _]plano/i, cat:/diagn[oó]stico|relat[oó]rio/i}
+  {k:"relatorio", ic:"📊", t:"Relatórios", re:/relat[oó]rio|\bdre\b|fluxo|diagn[oó]stico|planejamento|estrat[eé]gia|^plano|[ _]plano/i, cat:/diagn[oó]stico|relat[oó]rio/i}
 ];
+const nomeCurto = e => { const w = String(e||"").trim().split(/\s+/)[0] || ""; return w ? w.charAt(0).toUpperCase()+w.slice(1).toLowerCase() : ""; };
+const tituloAuto = x => x.k==="relatorio" && J.emp ? "Relatórios da "+nomeCurto(J.emp) : x.t;
 const casa = (x,a) => x.re.test((a.titulo||"")+" "+(a.nome_arquivo||"")) || !!(x.cat && x.cat.test(a.categoria||""));
 const ICO_REG = [
   [/balan[cç]o/i, "⚖️", "#E5F3E7"], [/demonstra[cç][oõ]es/i, "📑", "#EEE9F8"], [/\bdre\b|resultado do m[eê]s/i, "📊", "#E6F0FB"],
@@ -240,7 +242,7 @@ function docsDoMarco(id){
 function autoHtml(){
   if (eq() && !J.docs.length) return "";
   return `<div class="jor-auto"><h3>🗂️ Procurando algum documento?</h3><p class="note" style="margin:0">Está tudo aqui, pronto para baixar a qualquer hora. Toque no que você precisa:</p>
-    <div class="jor-chips">${AUTO.map(x=>`<button class="jor-chip" data-auto="${x.k}">${x.ic} ${esc(x.t)}</button>`).join("")}</div><div id="jRes"></div></div>`;
+    <div class="jor-chips">${AUTO.map(x=>`<button class="jor-chip" data-auto="${x.k}">${x.ic} ${esc(tituloAuto(x))}</button>`).join("")}</div><div id="jRes"></div></div>`;
 }
 /* mostra o que já existe para o item; se não existir, oferece o caminho rápido (site oficial) e só depois o pedido à Vital */
 function resolverAuto(k, alvo, acaoAchou){
@@ -249,7 +251,7 @@ function resolverAuto(k, alvo, acaoAchou){
   if (!achados.length) logAuto(x.k, "faltou");
   alvo.innerHTML = `<div class="jor-res">
     ${achados.length ? `<div class="op" style="border-color:#BFE5C8;background:#F1F8EC"><span>✅ <b>Está aqui!</b> Toque para abrir (dá para baixar em PDF lá dentro):</span></div><div class="jor-docs">${achados.slice(0,6).map(a=>botaoDoc(a).replace('data-doc=', `data-item="${x.k}" data-doc=`)).join("")}</div>`
-      : `<div class="op" style="border-color:#FFD2B0;background:#FFF6EE"><span>🔔 <b>${esc(x.t)}</b> ainda não está no seu portal. <b>A Vital já foi avisada</b> e vai colocar aqui para você.</span></div>`}
+      : `<div class="op" style="border-color:#FFD2B0;background:#FFF6EE"><span>🔔 <b>${esc(tituloAuto(x))}</b> ainda não está no seu portal. <b>A Vital já foi avisada</b> e vai colocar aqui para você.</span></div>`}
     ${x.ext ? `<div class="op"><span>⚡ ${achados.length?"Precisa de uma via com a data de hoje?":"Se precisar agora mesmo:"} <b>${esc(x.ext[0])}</b>${x.k==="cnpj"||x.k==="certidao"?` <span class="note">(use o CNPJ da empresa)</span>`:""}</span><a class="btn sm" href="${x.ext[1]}" target="_blank" rel="noopener" data-ext="${x.k}">Abrir</a></div>` : ""}
   </div>`;
   alvo.querySelectorAll("[data-doc]").forEach(b => b.onclick = () => baixarDoc(b.dataset.doc, {item:x.k, acao:acaoAchou}));
@@ -288,7 +290,7 @@ function docsEditor(){
   const ess = AUTO.filter(x=>x.ess).map(x => [x, D.some(a => casa(x,a))]);
   const falt = (J.faltou||[]);
   return `<div class="card stack"><h3 style="margin:0">✅ Documentos essenciais no portal</h3><p class="note" style="margin:0">O cliente deve encontrar estes documentos sem precisar pedir. Publique assim que a etapa for concluída.</p>
-    <div class="jor-chips">${ess.map(([x,ok])=>`<span class="jor-chip" style="cursor:default;${ok?"background:#F1F8EC;border-color:#BFE5C8":"background:#FFF6EE;border-color:#FFD2B0"}">${ok?"✅":"⚠️"} ${esc(x.t)}${ok?"":" · falta publicar"}</span>`).join("")}</div>
+    <div class="jor-chips">${ess.map(([x,ok])=>`<span class="jor-chip" style="cursor:default;${ok?"background:#F1F8EC;border-color:#BFE5C8":"background:#FFF6EE;border-color:#FFD2B0"}">${ok?"✅":"⚠️"} ${esc(tituloAuto(x))}${ok?"":" · falta publicar"}</span>`).join("")}</div>
     ${falt.length ? `<div class="op" style="display:block;background:#FFF6EE;border:1px solid #FFD2B0;border-radius:12px;padding:10px 12px"><b>🔔 O cliente procurou e não achou:</b> ${falt.map(f=>esc((AUTO.find(x=>x.k===f.item)||{t:f.item}).t)+" ("+fmtD(f.em)+")").join(" · ")}</div>` : ""}
   </div>
   <div class="card stack"><div class="row" style="justify-content:space-between;gap:8px;flex-wrap:wrap"><div><h3 style="margin:0">📎 Documentos da jornada</h3><p class="note" style="margin:2px 0 0">Ligue cada arquivo publicado a uma etapa e fixe os principais (Cartão CNPJ, contrato social, Simples) em "Documentos da empresa". O cliente baixa quando quiser, sem pedir ao escritório.</p></div>
@@ -481,7 +483,7 @@ document.addEventListener("click", async e => {
   if (J.emp && !J.docs.length) J.docs = await carregarDocs(J.emp);
   const ov = document.createElement("div"); ov.className = "nps-ov"; ov.setAttribute("role","dialog"); ov.setAttribute("aria-modal","true");
   ov.innerHTML = `<div class="nps-box"><h3>💬 Antes de chamar, talvez já esteja aqui</h3><p>Os documentos da ${esc(J.emp||"sua empresa")} ficam no portal, prontos para baixar a qualquer hora.</p>
-    <div class="jor-chips">${AUTO.map(x=>`<button class="jor-chip" data-wauto="${x.k}">${x.ic} ${esc(x.t)}</button>`).join("")}</div><div id="wRes"></div>
+    <div class="jor-chips">${AUTO.map(x=>`<button class="jor-chip" data-wauto="${x.k}">${x.ic} ${esc(tituloAuto(x))}</button>`).join("")}</div><div id="wRes"></div>
     <div class="row" style="justify-content:flex-end;gap:8px;margin-top:12px"><button class="btn ghost" id="wFechar">Fechar</button><a class="btn primary" id="wSeguir" data-direto="1" href="${a.href}" target="_blank" rel="noopener">Não é isso, quero falar com a Vital</a></div></div>`;
   document.body.appendChild(ov);
   ov.querySelectorAll("[data-wauto]").forEach(b => b.onclick = () => resolverAuto(b.dataset.wauto, ov.querySelector("#wRes"), "evitou_whats"));

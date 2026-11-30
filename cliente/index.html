@@ -194,6 +194,7 @@ tr.clk{cursor:pointer}tr.clk:hover td{background:var(--surface-2)}
 .anc{display:grid;gap:3px;text-align:left;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:12px;font:inherit;color:var(--fg);cursor:pointer}
 .anc:hover{border-color:var(--brand)}.anc span{font-size:.86rem;font-weight:600}.anc b{font-family:var(--display);font-size:1.15rem}.anc em{font-style:normal;font-size:.78rem;color:var(--muted)}.spk{width:100%;height:28px}
 .pnbanner{display:flex;flex-wrap:wrap;gap:10px;justify-content:space-between;align-items:center;border:1px solid var(--brand);background:var(--surface);border-radius:12px;padding:12px 14px}
+.vdoc{border:0;border-radius:16px;padding:0;width:min(960px,calc(100vw - 16px));max-width:none;height:calc(100vh - 32px);max-height:none;box-shadow:0 20px 50px rgba(0,0,0,.35);background:#eef1ec;color:var(--ink,#132018);overflow:hidden}.vdoc[open]{display:flex;flex-direction:column}.vdoc::backdrop{background:rgba(10,25,15,.55)}.vdoc-h{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 14px;background:var(--surface,#fff);border-bottom:1px solid #dfe6da}.vdoc-t{min-width:0}.vdoc-t b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.vdoc-t span{font-size:.8rem;opacity:.7}.vdoc-a{display:flex;gap:6px;flex-shrink:0}.vdoc-c{flex:1;overflow:auto;padding:12px;display:flex;flex-direction:column;align-items:center;gap:12px}.vdoc-pg{max-width:100%;height:auto;background:#fff;box-shadow:0 2px 10px rgba(0,0,0,.15);border-radius:4px}
 .vdlg{border:0;border-radius:16px;padding:0;max-width:min(460px,calc(100vw - 32px));width:100%;box-shadow:0 20px 50px rgba(0,0,0,.3);background:var(--surface,#fff);color:var(--ink,#132018)}
 .vdlg::backdrop{background:rgba(10,25,15,.45)}
 .vdlg form{padding:20px;display:grid;gap:14px}
@@ -303,6 +304,33 @@ const sb = (window.supabase && CFG.supabaseUrl && !/COLE/.test(CFG.supabaseUrl))
 const APP_URL = location.origin + "/vitalagroenegocios/cliente/";
 async function fn(nome, corpo){ const {data,error}=await sb.functions.invoke(nome,{body:corpo}); if(error){ let m=error.message; try{ const j=await error.context.json(); m=j.erro||m; }catch{} throw new Error(m); } if(data&&data.erro) throw new Error(data.erro); return data; }
 const reg = (acao, alvo="") => sb.rpc("registrar_acesso", {p_acao:acao, p_alvo:alvo}).then(({error}) => { if (error) throw error; });
+/* ===== visualizador de documentos: abre PDF/imagem no portal, com botão para baixar ===== */
+let _pdfjs = null;
+function carregarPdfJs(){ if (_pdfjs) return _pdfjs; _pdfjs = new Promise((ok, no) => { const sc = document.createElement("script"); sc.src = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"; sc.onload = () => { window.pdfjsLib.GlobalWorkerOptions.workerSrc = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js"; ok(window.pdfjsLib); }; sc.onerror = () => { _pdfjs = null; no(new Error("pdfjs")); }; document.head.appendChild(sc); }); return _pdfjs; }
+async function baixarArquivo(a){ const {data, error} = await sb.storage.from("entregaveis").createSignedUrl(a.caminho, 60, {download: a.nome_arquivo}); if (error) throw error; location.assign(data.signedUrl); }
+async function verArquivo(a){
+  const e = ext(a.nome_arquivo); const img = /^(png|jpe?g)$/.test(e);
+  try { await reg("baixar", a.id); } catch {}
+  if (e !== "pdf" && !img) { try { await baixarArquivo(a); } catch { toast("Não foi possível baixar agora. Tente de novo."); } return; }
+  let d = document.getElementById("vDoc");
+  if (!d) { d = document.createElement("dialog"); d.id = "vDoc"; d.className = "vdoc"; document.body.appendChild(d);
+    d.addEventListener("click", ev => { if (ev.target === d) d.close(); }); d.addEventListener("close", () => { const c = d.querySelector(".vdoc-c"); if (c) c.innerHTML = ""; }); }
+  d.innerHTML = `<div class="vdoc-h"><div class="vdoc-t"><b></b><span></span></div><div class="vdoc-a"><button type="button" class="btn sm primary" data-vbx>⬇ Baixar ${e==="pdf"?"PDF":"imagem"}</button><button type="button" class="btn sm ghost" data-vfc aria-label="Fechar">✕</button></div></div><div class="vdoc-c"><p class="note" style="text-align:center;padding:30px 0">Carregando…</p></div>`;
+  d.querySelector(".vdoc-t b").textContent = a.titulo; d.querySelector(".vdoc-t span").textContent = (a.categoria ? a.categoria + " · " : "") + "publicado em " + fmtD(a.criado_em);
+  d.querySelector("[data-vfc]").onclick = () => d.close();
+  d.querySelector("[data-vbx]").onclick = async () => { try { await baixarArquivo(a); } catch { toast("Não foi possível baixar agora. Tente de novo."); } };
+  if (!d.open) d.showModal();
+  const box = d.querySelector(".vdoc-c");
+  try {
+    const {data, error} = await sb.storage.from("entregaveis").createSignedUrl(a.caminho, 600); if (error) throw error;
+    if (img) { box.innerHTML = ""; const im = new Image(); im.alt = a.titulo; im.src = data.signedUrl; im.className = "vdoc-pg"; box.appendChild(im); return; }
+    const lib = await carregarPdfJs(); const pdf = await lib.getDocument(data.signedUrl).promise; box.innerHTML = "";
+    const larg = Math.min(box.clientWidth || 800, 900) - 4, dpr = Math.min(window.devicePixelRatio || 1, 2);
+    for (let i = 1; i <= pdf.numPages; i++) { if (!d.open) break; const pg = await pdf.getPage(i); const v0 = pg.getViewport({scale:1}); const sc = larg / v0.width; const vp = pg.getViewport({scale: sc * dpr});
+      const cv = document.createElement("canvas"); cv.width = vp.width; cv.height = vp.height; cv.style.width = (vp.width/dpr) + "px"; cv.className = "vdoc-pg"; cv.setAttribute("role","img"); cv.setAttribute("aria-label", a.titulo + " — página " + i);
+      box.appendChild(cv); await pg.render({canvasContext: cv.getContext("2d"), viewport: vp}).promise; }
+  } catch { box.innerHTML = `<p class="note" style="text-align:center;padding:30px 0">Não foi possível mostrar aqui. Use o botão <b>Baixar</b> acima.</p>`; }
+}
 
 const S = { user:null, perfil:null, papel:null, empresas:[], arqs:[], emp:"", cat:"", ano:"" };
 let TABS = [], cur = "login";
@@ -628,9 +656,10 @@ function itemArq(a){
   return `<div class="ent"><div class="tp ${t[1]}" aria-hidden="true">${esc(t[2])}</div>
     <div class="tx"><div><b>${esc(a.titulo)}</b> <span class="chip na">${esc(a.categoria)}</span></div>
     <div class="m">${S.empresas.length>1&&!S.emp?esc(a.empresa)+" · ":""}${a.descricao?esc(a.descricao)+" · ":""}${tam(a.tamanho)} · publicado em ${fmtD(a.criado_em)}</div></div>
-    <div class="ac row" style="gap:6px"><button class="btn sm primary" data-baixar="${esc(a.id)}">Baixar</button>${S.papel==="admin"?`<button class="btn sm ghost" data-apagar="${esc(a.id)}">Excluir</button>`:""}</div></div>`;
+    <div class="ac row" style="gap:6px">${/^(pdf|png|jpe?g)$/.test(ext(a.nome_arquivo))?`<button class="btn sm primary" data-ver="${esc(a.id)}">Ver</button><button class="btn sm ghost" data-baixar="${esc(a.id)}">Baixar</button>`:`<button class="btn sm primary" data-baixar="${esc(a.id)}">Baixar</button>`}${S.papel==="admin"?`<button class="btn sm ghost" data-apagar="${esc(a.id)}">Excluir</button>`:""}</div></div>`;
 }
 $("#v-docs").addEventListener("click", async e => {
+  const vv = e.target.closest("[data-ver]"); if (vv) { const a = S.arqs.find(x=>x.id===vv.dataset.ver); if (a) verArquivo(a); return; }
   const b = e.target.closest("[data-baixar]");
   if (b) { const a = S.arqs.find(x=>x.id===b.dataset.baixar); if (!a) return;
     b.disabled = true; b.textContent = "Abrindo…";
@@ -2100,7 +2129,7 @@ function mzLanc(D,ti,i,mi){
   d.showModal(); reg("ver_lancamentos", P.emp+" · "+l.n).catch(()=>{});
 }
 
-window.VITAL = { S, sb, esc, toast, fmtD, MC, empresasConhecidas, renderPainel, go, reg, WA, marcaDe: typeof marcaDe==="function"?marcaDe:null };
+window.VITAL = { S, sb, esc, toast, fmtD, MC, empresasConhecidas, renderPainel, go, reg, WA, verArquivo, marcaDe: typeof marcaDe==="function"?marcaDe:null };
 boot();
 })();
 </script>
@@ -2119,7 +2148,7 @@ boot();
   addEventListener("resize",agenda); addEventListener("load",agenda);
 })();
 </script>
-<script src="/vitalagroenegocios/cliente/jornada.js?v=4"></script>
+<script src="/vitalagroenegocios/cliente/jornada.js?v=5"></script>
 <script src="/vitalagroenegocios/cliente/fichas.js?v=1"></script>
 <script src="/vitalagroenegocios/eggs.js?v=4" defer></script>
 </body>

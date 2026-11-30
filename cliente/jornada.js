@@ -57,7 +57,16 @@ const AUTO = [
   {k:"relatorio", ic:"📊", t:"Relatórios da Vital", re:/relat[oó]rio|\bdre\b|fluxo|diagn[oó]stico|planejamento|estrat[eé]gia|^plano|[ _]plano/i, cat:/diagn[oó]stico|relat[oó]rio/i}
 ];
 const casa = (x,a) => x.re.test((a.titulo||"")+" "+(a.nome_arquivo||"")) || !!(x.cat && x.cat.test(a.categoria||""));
-const ICO = n => { const e = (String(n||"").split(".").pop()||"").toLowerCase(); return e==="pdf"?"📕":/xls|csv/.test(e)?"📗":/doc/.test(e)?"📘":/png|jpe?g/.test(e)?"🖼️":"📄"; };
+const ICO_REG = [
+  [/balan[cç]o/i, "⚖️", "#E5F3E7"], [/demonstra[cç][oõ]es/i, "📑", "#EEE9F8"], [/\bdre\b|resultado do m[eê]s/i, "📊", "#E6F0FB"],
+  [/fluxo|dfc/i, "💧", "#E3F4F4"], [/contrato|altera[cç][aã]o contratual/i, "✍️", "#FFF3DD"], [/simples|termo de op|das\b|guia/i, "🏛️", "#F1F3F5"],
+  [/pr[oó][-_ ]?labore|recibo|holerite/i, "💼", "#FDEFE3"], [/plano|estrat[eé]gia|diagn[oó]stico|planejamento/i, "🧭", "#FFF6E0"],
+  [/cnpj|cart[aã]o/i, "🪪", "#E9F2FB"], [/certid/i, "🏅", "#FFF4D6"], [/procura[cç]/i, "🔑", "#F3EEE6"]
+];
+const ICO = a => { const n = typeof a==="string" ? a : (a.nome_arquivo||""), t = typeof a==="string" ? "" : ((a.titulo||"")+" "+(a.categoria||"")+" "+n);
+  const r = ICO_REG.find(x => x[0].test(t)); const e = (String(n).split(".").pop()||"").toLowerCase();
+  const [ic, bg] = r ? [r[1], r[2]] : (/xls|csv/.test(e) ? ["📈","#E5F3E7"] : /doc/.test(e) ? ["📝","#E6F0FB"] : /png|jpe?g/.test(e) ? ["🖼️","#F1F3F5"] : ["📄","#F1F3F5"]);
+  return `<span class="jor-ico" style="background:${bg}" aria-hidden="true">${ic}</span>`; };
 
 const $j = s => document.querySelector(s);
 const eq = () => S.papel==="admin" || S.papel==="equipe";
@@ -128,7 +137,7 @@ const CSS = `
 .jor-docs{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:8px}
 .jor-doc{display:flex;gap:10px;align-items:center;text-align:left;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:10px 12px;cursor:pointer;font:inherit;color:inherit}
 .jor-doc:hover{border-color:var(--brand);box-shadow:0 0 0 2px var(--leaf)}
-.jor-doc .i{font-size:1.6rem}.jor-doc b{display:block;font-size:.95rem;line-height:1.2}.jor-doc span{font-size:.78rem;color:var(--muted)}
+.jor-doc .i{display:flex}.jor-ico{display:inline-flex;align-items:center;justify-content:center;width:40px;height:40px;border-radius:12px;font-size:1.3rem;flex-shrink:0;vertical-align:middle}.jor-dt .jor-ico{width:30px;height:30px;font-size:1rem;border-radius:9px;margin-right:4px}.jor-doc b{display:block;font-size:.95rem;line-height:1.2}.jor-doc span{font-size:.78rem;color:var(--muted)}
 .jor-novo{display:inline-block;background:#FF8A3D;color:#fff;font-size:.66rem;font-weight:800;border-radius:8px;padding:0 6px;margin-left:4px;vertical-align:1px}
 .jor-mdocs{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
 .jor-mdocs button{border:1px solid var(--line);background:var(--surface);border-radius:10px;padding:4px 9px;font-size:.82rem;cursor:pointer;color:inherit}
@@ -188,13 +197,14 @@ const chaveVisto = () => "vital_jor_visto_"+((S.user&&S.user.id)||"")+"_"+J.emp;
 const novo = a => !eq() && J.visto && a.criado_em > J.visto;
 async function baixarDoc(id, origem){
   const a = J.docs.find(x=>x.id===id); if (!a) return;
-  try { if (regV) await regV("baixar", a.id); } catch {}
   if (origem) logAuto(origem.item, origem.acao);
+  if (window.VITAL && window.VITAL.verArquivo) return window.VITAL.verArquivo(a);
+  try { if (regV) await regV("baixar", a.id); } catch {}
   try { const {data, error} = await sb.storage.from("entregaveis").createSignedUrl(a.caminho, 60, {download: a.nome_arquivo}); if (error) throw error; location.assign(data.signedUrl); }
   catch { toast("Não foi possível baixar agora. Tente de novo."); }
 }
 function logAuto(item, acao){ if (eq() || !J.emp) return; sb.from("aut_eventos").insert({empresa:J.emp, item, acao}).then(()=>{}, ()=>{}); }
-const botaoDoc = a => `<button class="jor-doc" data-doc="${a.id}"><span class="i">${ICO(a.nome_arquivo)}</span><span><b>${esc(a.titulo)}${novo(a)?`<span class="jor-novo">NOVO</span>`:""}</b><span>${fmtD(a.criado_em)} · toque para baixar</span></span></button>`;
+const botaoDoc = a => `<button class="jor-doc" data-doc="${a.id}"><span class="i">${ICO(a)}</span><span><b>${esc(a.titulo)}${novo(a)?`<span class="jor-novo">NOVO</span>`:""}</b><span>${fmtD(a.criado_em)} · toque para abrir</span></span></button>`;
 
 function desenhar(){
   const v = $j("#v-jornada"), M = J.marcos, n = M.length, f = M.filter(m=>m.status==="feito").length;
@@ -225,7 +235,7 @@ function desenhar(){
 }
 function docsDoMarco(id){
   const L = J.docs.filter(a => a.marco===id); if (!L.length) return "";
-  return `<div class="jor-mdocs">${L.map(a=>`<button data-doc="${a.id}" title="Baixar">📎 ${esc(a.titulo)}${novo(a)?`<span class="jor-novo">NOVO</span>`:""}</button>`).join("")}</div>`;
+  return `<div class="jor-mdocs">${L.map(a=>`<button data-doc="${a.id}" title="Abrir">📎 ${esc(a.titulo)}${novo(a)?`<span class="jor-novo">NOVO</span>`:""}</button>`).join("")}</div>`;
 }
 function autoHtml(){
   if (eq() && !J.docs.length) return "";
@@ -238,7 +248,7 @@ function resolverAuto(k, alvo, acaoAchou){
   const achados = x.re ? J.docs.filter(a => casa(x,a)) : [];
   if (!achados.length) logAuto(x.k, "faltou");
   alvo.innerHTML = `<div class="jor-res">
-    ${achados.length ? `<div class="op" style="border-color:#BFE5C8;background:#F1F8EC"><span>✅ <b>Está aqui!</b> Toque para baixar:</span></div><div class="jor-docs">${achados.slice(0,6).map(a=>botaoDoc(a).replace('data-doc=', `data-item="${x.k}" data-doc=`)).join("")}</div>`
+    ${achados.length ? `<div class="op" style="border-color:#BFE5C8;background:#F1F8EC"><span>✅ <b>Está aqui!</b> Toque para abrir (dá para baixar em PDF lá dentro):</span></div><div class="jor-docs">${achados.slice(0,6).map(a=>botaoDoc(a).replace('data-doc=', `data-item="${x.k}" data-doc=`)).join("")}</div>`
       : `<div class="op" style="border-color:#FFD2B0;background:#FFF6EE"><span>🔔 <b>${esc(x.t)}</b> ainda não está no seu portal. <b>A Vital já foi avisada</b> e vai colocar aqui para você.</span></div>`}
     ${x.ext ? `<div class="op"><span>⚡ ${achados.length?"Precisa de uma via com a data de hoje?":"Se precisar agora mesmo:"} <b>${esc(x.ext[0])}</b>${x.k==="cnpj"||x.k==="certidao"?` <span class="note">(use o CNPJ da empresa)</span>`:""}</span><a class="btn sm" href="${x.ext[1]}" target="_blank" rel="noopener" data-ext="${x.k}">Abrir</a></div>` : ""}
   </div>`;
@@ -284,7 +294,7 @@ function docsEditor(){
   <div class="card stack"><div class="row" style="justify-content:space-between;gap:8px;flex-wrap:wrap"><div><h3 style="margin:0">📎 Documentos da jornada</h3><p class="note" style="margin:2px 0 0">Ligue cada arquivo publicado a uma etapa e fixe os principais (Cartão CNPJ, contrato social, Simples) em "Documentos da empresa". O cliente baixa quando quiser, sem pedir ao escritório.</p></div>
       <button class="btn primary sm" id="jPub">+ Publicar documento para ${esc(J.emp)}</button></div>
     ${!temCol ? `<p class="note">⚠️ Falta rodar a atualização do banco (colunas marco e fixo em ent_arquivos).</p>` : ""}
-    ${D.length ? `<div class="tablewrap"><table class="jor-dt"><thead><tr><th>Documento</th><th>Etapa da jornada</th><th>Documentos da empresa</th></tr></thead><tbody>${D.map(a=>`<tr data-arq="${a.id}"><td>${ICO(a.nome_arquivo)} <b>${esc(a.titulo)}</b><div class="note" style="margin:0">${esc(a.categoria||"")} · ${fmtD(a.criado_em)}</div></td>
+    ${D.length ? `<div class="tablewrap"><table class="jor-dt"><thead><tr><th>Documento</th><th>Etapa da jornada</th><th>Documentos da empresa</th></tr></thead><tbody>${D.map(a=>`<tr data-arq="${a.id}"><td>${ICO(a)} <b>${esc(a.titulo)}</b><div class="note" style="margin:0">${esc(a.categoria||"")} · ${fmtD(a.criado_em)}</div></td>
       <td><select data-g="marco"><option value="">— nenhuma —</option>${J.marcos.map(m=>`<option value="${m.id}" ${a.marco===m.id?"selected":""}>${esc((m.icone||"")+" "+m.titulo)}</option>`).join("")}</select></td>
       <td><label class="chk" style="display:flex;gap:6px;align-items:center"><input type="checkbox" data-g="fixo" ${a.fixo?"checked":""}> fixar</label></td></tr>`).join("")}</tbody></table></div>` : `<p class="note" style="margin:0">Nenhum arquivo publicado para este cliente ainda.</p>`}
     <p class="note" id="jDocMsg" role="status" style="margin:0"></p></div>`;

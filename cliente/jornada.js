@@ -48,14 +48,15 @@ const MODELOS = {
 
 /* catálogo do autoatendimento: o que o cliente costuma pedir ao escritório */
 const AUTO = [
-  {k:"cnpj", ess:1, ic:"🪪", t:"Cartão CNPJ", re:/cnpj|cart[aã]o cnpj|comprovante de inscri/i, ext:["Emitir na Receita Federal (grátis, na hora)","https://solucoes.receita.fazenda.gov.br/servicos/cnpjreva/cnpjreva_solicitacao.asp"]},
+  {k:"cnpj", ess:1, ic:"🪪", t:"Cartão CNPJ", re:/cart[aã]o[ _-]*(do[ _-]*)?cnpj|comprovante[ _-]*de[ _-]*inscri/i, ext:["Emitir na Receita Federal (grátis, na hora)","https://solucoes.receita.fazenda.gov.br/servicos/cnpjreva/cnpjreva_solicitacao.asp"]},
   {k:"contrato", ess:1, ic:"📜", t:"Contrato social", re:/contrato[ _]social|altera[cç][aã]o contratual|ato constitutivo/i},
   {k:"simples", ess:1, ic:"🧾", t:"Comprovante do Simples Nacional", re:/simples/i, ext:["Consultar a opção no site do Simples","https://www8.receita.fazenda.gov.br/SimplesNacional/aplicacoes.aspx?id=21"]},
   {k:"das", ic:"💳", t:"Guia do imposto (DAS)", re:/\bdas\b|guia/i},
   {k:"certidao", ic:"🏅", t:"Certidão negativa", re:/certid/i, ext:["Emitir a certidão federal","https://www.gov.br/receitafederal/pt-br/servicos/certidoes/emitir-certidao"]},
   {k:"prolabore", ic:"💼", t:"Pró-labore (recibo ou plano)", re:/pr[oó][-_ ]?labore|holerite/i},
-  {k:"relatorio", ic:"📊", t:"Relatórios da Vital", re:/relat[oó]rio|dre|fluxo|diagn[oó]stico|planejamento/i}
+  {k:"relatorio", ic:"📊", t:"Relatórios da Vital", re:/relat[oó]rio|\bdre\b|fluxo|diagn[oó]stico|planejamento|estrat[eé]gia|^plano|[ _]plano/i, cat:/diagn[oó]stico|relat[oó]rio/i}
 ];
+const casa = (x,a) => x.re.test((a.titulo||"")+" "+(a.nome_arquivo||"")) || !!(x.cat && x.cat.test(a.categoria||""));
 const ICO = n => { const e = (String(n||"").split(".").pop()||"").toLowerCase(); return e==="pdf"?"📕":/xls|csv/.test(e)?"📗":/doc/.test(e)?"📘":/png|jpe?g/.test(e)?"🖼️":"📄"; };
 
 const $j = s => document.querySelector(s);
@@ -176,7 +177,7 @@ window.renderJornada = async function(){
 async function carregarFaltou(emp){
   const {data, error} = await sb.from("aut_eventos").select("item, em").eq("empresa", emp).eq("acao","faltou").order("em",{ascending:false}).limit(50);
   if (error || !data) return [];
-  const vistos = new Set(); return data.filter(f => { if (vistos.has(f.item)) return false; vistos.add(f.item); const x = AUTO.find(i=>i.k===f.item); return !(x && x.re && J.docs.some(a => x.re.test(a.titulo+" "+a.nome_arquivo) && a.criado_em > f.em)); });
+  const vistos = new Set(); return data.filter(f => { if (vistos.has(f.item)) return false; vistos.add(f.item); const x = AUTO.find(i=>i.k===f.item); return !(x && x.re && J.docs.some(a => casa(x,a) && a.criado_em > f.em)); });
 }
 async function carregarDocs(emp){
   let r = await sb.from("ent_arquivos").select("id, empresa, titulo, categoria, caminho, nome_arquivo, tamanho, criado_em, marco, fixo").eq("empresa", emp).order("criado_em", {ascending:false}).limit(500);
@@ -234,7 +235,7 @@ function autoHtml(){
 /* mostra o que já existe para o item; se não existir, oferece o caminho rápido (site oficial) e só depois o pedido à Vital */
 function resolverAuto(k, alvo, acaoAchou){
   const x = AUTO.find(i=>i.k===k); if (!x || !alvo) return;
-  const achados = x.re ? J.docs.filter(a => x.re.test(a.titulo+" "+a.nome_arquivo)) : [];
+  const achados = x.re ? J.docs.filter(a => casa(x,a)) : [];
   if (!achados.length) logAuto(x.k, "faltou");
   alvo.innerHTML = `<div class="jor-res">
     ${achados.length ? `<div class="op" style="border-color:#BFE5C8;background:#F1F8EC"><span>✅ <b>Está aqui!</b> Toque para baixar:</span></div><div class="jor-docs">${achados.slice(0,6).map(a=>botaoDoc(a).replace('data-doc=', `data-item="${x.k}" data-doc=`)).join("")}</div>`
@@ -274,7 +275,7 @@ function editor(){
 }
 function docsEditor(){
   const D = J.docs, temCol = D.some(a => "marco" in a) || !D.length;
-  const ess = AUTO.filter(x=>x.ess).map(x => [x, D.some(a => x.re.test(a.titulo+" "+a.nome_arquivo))]);
+  const ess = AUTO.filter(x=>x.ess).map(x => [x, D.some(a => casa(x,a))]);
   const falt = (J.faltou||[]);
   return `<div class="card stack"><h3 style="margin:0">✅ Documentos essenciais no portal</h3><p class="note" style="margin:0">O cliente deve encontrar estes documentos sem precisar pedir. Publique assim que a etapa for concluída.</p>
     <div class="jor-chips">${ess.map(([x,ok])=>`<span class="jor-chip" style="cursor:default;${ok?"background:#F1F8EC;border-color:#BFE5C8":"background:#FFF6EE;border-color:#FFD2B0"}">${ok?"✅":"⚠️"} ${esc(x.t)}${ok?"":" · falta publicar"}</span>`).join("")}</div>

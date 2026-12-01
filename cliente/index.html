@@ -1893,14 +1893,14 @@ function agPdf(){
   const w=window.open("","_blank"); if(!w) return toast("Permita a abertura de janelas para gerar o PDF.");
   w.document.write(`<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><title>${esc(AG.pdf.tit)} · ${esc(P.emp||"")}</title><style>
     @page{size:A4;margin:12mm} *{box-sizing:border-box;-webkit-print-color-adjust:exact;print-color-adjust:exact} body{font-family:Arial,Helvetica,sans-serif;color:#1d2b1f;font-size:10.5px;margin:0}
-    header{display:flex;align-items:center;gap:14px;border-bottom:3px solid #2f7d32;padding-bottom:10px;margin-bottom:10px} header img{height:52px} header b{font-size:13px;color:#1f5f24}
+    header{display:flex;align-items:center;gap:14px;border-bottom:3px solid #2f7d32;padding-bottom:10px;margin-bottom:10px} header img{height:52px} header>div{flex:1} header img.cli{height:60px;max-width:150px;object-fit:contain} header b{font-size:13px;color:#1f5f24}
     h3{font-size:16px;margin:4px 0 2px;color:#1f5f24} h4{font-size:12.5px;margin:12px 0 4px;color:#1f5f24} .note{color:#555;margin:2px 0 6px}
     .gr{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:6px;margin:6px 3px 6px 0} .bx{border:1px solid #cfe0cf;border-left:4px solid #2f7d32;border-radius:6px;padding:6px 8px;break-inside:avoid}
     .bx span{display:block;color:#555;font-size:9.5px} .bx>b{display:block;font-size:14px;margin:2px 0} .bx em{display:block;font-style:normal;color:#555;font-size:9.5px} .bx.neg{border-left-color:#b3261e} .g5{grid-template-columns:repeat(5,1fr)} .gc{grid-template-columns:repeat(2,1fr)} .gc .bx:last-child:nth-child(odd){grid-column:span 2} .bx.cu span b{font-size:11px;color:#1d2b1f}
     table{width:100%;border-collapse:collapse;margin:4px 0} th{background:#eef5ee;text-align:right;padding:4px 6px;font-size:9.5px;text-transform:uppercase;color:#1f5f24} td{text-align:right;padding:3px 6px;border-bottom:1px solid #e3ebe4} th:first-child,th:nth-child(2),.l{text-align:left} tr.t td{font-weight:bold;border-top:2px solid #2f7d32;background:#f4f8f4}
     .cub{break-inside:avoid-page} .neg{color:#b3261e} .alerta{background:#fff7e6;border:1px solid #f3d79a;border-radius:6px;padding:6px 8px}
     footer{margin-top:14px;color:#777;font-size:9px;border-top:1px solid #ddd;padding-top:6px}
-  </style></head><body><header><img src="${logo}" alt="Vital Agro & Negócios"><div><b>Vital Agro &amp; Negócios</b><div class="note">${esc(P.emp||"")} · planejamento de safra</div></div></header>
+  </style></head><body><header><img src="${logo}" alt="Vital Agro & Negócios"><div><b>Vital Agro &amp; Negócios</b><div class="note">${esc(P.emp||"")} · planejamento de safra</div></div>${(()=>{ try{ const m=marcaDe(P.emp); return m?`<img class="cli" src="${m}" alt="Logo ${esc(P.emp)}">`:""; }catch(e){ return ""; } })()}</header>
     ${AG.pdf.html}<footer>Gerado em ${new Date().toLocaleString("pt-BR")} pelo portal Vital Agro &amp; Negócios</footer>
     <script>window.onload=()=>setTimeout(()=>window.print(),300)<\/script></body></html>`);
   w.document.close(); try{ reg("pdf_planejamento_safra", P.emp||"").catch(()=>{}); }catch(e){}
@@ -2170,12 +2170,12 @@ function lcPdf(d){
   const w=window.open("","_blank"); if(!w) return toast("Permita a abertura de janelas para gerar o PDF.");
   w.document.write(`<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><title>${esc(tit)} · ${esc(P.emp||"")}</title><style>
     @page{size:A4;margin:14mm} *{box-sizing:border-box} body{font-family:Arial,Helvetica,sans-serif;color:#1d2b1f;font-size:11px;margin:0}
-    header{display:flex;align-items:center;gap:14px;border-bottom:3px solid #2f7d32;padding-bottom:10px;margin-bottom:12px} header img{height:52px}
+    header{display:flex;align-items:center;gap:14px;border-bottom:3px solid #2f7d32;padding-bottom:10px;margin-bottom:12px} header img{height:52px} header>div{flex:1} header img.cli{height:60px;max-width:150px;object-fit:contain}
     header b{font-size:13px;color:#1f5f24} .eyebrow{font-size:10px;color:#555;text-transform:uppercase;letter-spacing:.04em} h3{font-size:15px;margin:2px 0;color:#1f5f24}
     .note{color:#555;margin:2px 0} .lcm{border-top:1px solid #cfd8cf;padding:6px 0;break-inside:avoid-page} .lcmh{display:flex;justify-content:space-between;background:#eef5ee;padding:4px 6px;font-weight:bold;margin-bottom:4px}
     .lci{padding:3px 6px;border-bottom:1px dotted #dfe5df;break-inside:avoid} .lcl{display:flex;justify-content:space-between} .lcd{color:#444} .neg{color:#b3261e} .lcw{color:#8a5a00}
     footer{margin-top:14px;color:#777;font-size:9px;border-top:1px solid #ddd;padding-top:6px}
-  </style></head><body><header><img src="${logo}" alt="Vital Agro & Negócios"><div><b>Vital Agro &amp; Negócios</b><div class="note">${esc(P.emp||"")} · detalhe dos lançamentos</div></div></header>
+  </style></head><body><header><img src="${logo}" alt="Vital Agro & Negócios"><div><b>Vital Agro &amp; Negócios</b><div class="note">${esc(P.emp||"")} · detalhe dos lançamentos</div></div>${(()=>{ try{ const m=marcaDe(P.emp); return m?`<img class="cli" src="${m}" alt="Logo ${esc(P.emp)}">`:""; }catch(e){ return ""; } })()}</header>
     ${c.innerHTML}<footer>Gerado em ${new Date().toLocaleString("pt-BR")} pelo portal Vital Agro &amp; Negócios</footer>
     <script>window.onload=()=>setTimeout(()=>window.print(),300)<\/script></body></html>`);
   w.document.close(); reg("pdf_lancamentos", P.emp||"").catch(()=>{});

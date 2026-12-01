@@ -1774,7 +1774,7 @@ async function agCarregar(){
   if (p.error) throw p.error; AG.p=p.data||[];
 }
 const AG_TIPO={verao:{ic:"☀️",nm:"Safra Verão",ds:"principal"},safrinha:{ic:"🌤️",nm:"Safrinha",ds:"inverno"}};
-const AG_UN={sc:"sacas de 60 kg",t:"toneladas","@":"arrobas de 15 kg",kg:"quilos",L:"litros"};
+const AG_UN={sc:"sacas de 60 kg",t:"toneladas","@":"arrobas de 15 kg",kg:"quilos",L:"litros",esp:"espigas",ha:"venda por hectare (receita R$/ha)"};
 const agUn=rows=>((rows||[]).find(r=>r.unidade)||{}).unidade||"sc";
 const AG_IC={Soja:"🫘",Milho:"🌽",Sorgo:"🌾","Feijão":"🫘",Trigo:"🌾",Milheto:"🌾","Braquiária":"🌿",Pastagem:"🌿",Outra:"🌱"};
 const agAno=s=>s.ano_safra||(s.inicio.slice(2,4)+"/"+s.fim.slice(2,4));
@@ -1808,7 +1808,7 @@ async function agrCorpo(b){
     const RC=(pac()||{}).realcc||{}, hoje=new Date().toISOString().slice(0,10);
     const agPer=Object.entries(RC.AGm||{}).filter(([m])=>m>=sf.inicio.slice(0,7)&&m<=sf.fim.slice(0,7)).reduce((a,[,v])=>a+v,0);
     const G2={}; pl.forEach(x=>{ const g=(G2[x.cultura] ||= {ha:0,sc:0,rec:0,orc:0,cc:new Set(),pl:0,arr:0,rows:[],un:"sc"});
-      const a=+x.area_ha||0; g.ha+=a; g.arr+=+x.arrend_sc||0; g.rows.push(x); if(x.meta_sc_ha){ g.sc+=a*x.meta_sc_ha; if(x.preco_sc) g.rec+=a*x.meta_sc_ha*x.preco_sc; } if(x.orc_ha) g.orc+=a*x.orc_ha; if(x.centro_custo) g.cc.add(x.centro_custo.trim().toUpperCase()); if(x.data_plantio&&x.data_plantio<=hoje) g.pl+=a; });
+      const a=+x.area_ha||0; g.ha+=a; g.arr+=+x.arrend_sc||0; g.rows.push(x); const m=x.unidade==="ha"?1:x.meta_sc_ha; if(m){ if(x.unidade!=="ha") g.sc+=a*m; if(x.preco_sc) g.rec+=a*m*x.preco_sc; } if(x.orc_ha) g.orc+=a*x.orc_ha; if(x.centro_custo) g.cc.add(x.centro_custo.trim().toUpperCase()); if(x.data_plantio&&x.data_plantio<=hoje) g.pl+=a; });
     Object.values(G2).forEach(g=>g.un=agUn(g.rows));
     let T={ha:0,sc:0,rec:0,orc:0,real:0,pl:0,pu:{},hu:{}}, TS={ha:0};
     if (AG.cul && !G2[AG.cul]) AG.cul="";
@@ -1822,12 +1822,12 @@ async function agrCorpo(b){
     h+=`<h4 style="margin:14px 0 6px">Indicadores ${gC?`de ${AG_IC[AG.cul]||""} ${esc(AG.cul)}`:"da safra (todas as culturas)"}</h4>`;
     const cards=[[gC?(AG_IC[AG.cul]||"🌱"):agTi(sf).ic,gC?"Área de "+AG.cul:"Área da safra",agN(T.ha)+" ha",gC?`${gC.rows.length} talhão(ões) · ${agP(TS.ha?T.ha/TS.ha:0)} da safra · ${totAno?agP(T.ha/totAno):"–"} do rateio`:`${nC} cultura(s) · ${pl.length} talhão(ões) · ${totAno?agP(T.ha/totAno):"–"} do ano-safra`],
       ["🌱","Plantio realizado",T.ha?Math.round(T.pl/T.ha*100)+"%":"–",T.pl?agN(T.pl)+" ha com data de plantio até hoje":"preencha a data de plantio nos talhões"],
-      ["🌾","Produção projetada",T.sc?unT.map(u=>agN(T.pu[u])+" "+u).join(" + "):"–",!T.sc?"informe a meta de produtividade da cultura":un1?agN(T.pu[un1]/T.hu[un1])+" "+un1+"/ha pela meta ("+AG_UN[un1]+")":"unidades diferentes: veja cada cultura"],
+      un1==="ha"?["🌽","Venda por hectare",T.rec?R$(T.rec/T.ha)+"/ha":"–",T.rec?"receita estimada; sem volume físico":"informe a receita R$/ha da cultura"]:["🌾","Produção projetada",T.sc?unT.map(u=>agN(T.pu[u])+" "+u).join(" + "):"–",!T.sc?"informe a meta de produtividade da cultura":un1?agN(T.pu[un1]/T.hu[un1])+" "+un1+"/ha pela meta ("+AG_UN[un1]+")":"unidades diferentes: veja cada cultura"],
       ["💰","Receita projetada",T.rec?R$(T.rec):"–",T.rec?"meta × preço informados":"informe meta e preço da cultura"],
       ["🧾",gC?"Orçamento da cultura":"Orçamento da safra",T.orc?R$(T.orc):"–",T.orc&&T.ha?R$(T.orc/T.ha)+"/ha":"informe o orçamento R$/ha da cultura"],
       ["📊","Realizado até hoje",R$(T.real),T.orc?pctO(T.real,T.orc)+" do orçamento":"custos do Ideagri + rateio da Agricultura",T.orc&&T.real>T.orc],
       [T.rec-Math.max(T.orc,T.real)>=0?"✅":"🔻","Resultado projetado",T.rec?R$(T.rec-Math.max(T.orc,T.real)):"–","receita projetada − maior entre orçado e realizado",T.rec&&T.rec-Math.max(T.orc,T.real)<0],
-      ["⚖️","Ponto de equilíbrio",T.rec&&T.sc&&un1?agN(Math.max(T.orc,T.real)/(T.rec/T.sc)/T.ha)+" "+un1+"/ha":"–",un1?(AG_UN[un1]||un1)+" por hectare para pagar o custo":"unidades diferentes: veja cada cultura"]];
+      un1==="ha"?["⚖️","Ponto de equilíbrio",T.ha?R$(Math.max(T.orc,T.real)/T.ha)+"/ha":"–","receita por hectare para pagar o custo"]:["⚖️","Ponto de equilíbrio",T.rec&&T.sc&&un1?agN(Math.max(T.orc,T.real)/(T.rec/T.sc)/T.ha)+" "+un1+"/ha":"–",un1?(AG_UN[un1]||un1)+" por hectare para pagar o custo":"unidades diferentes: veja cada cultura"]];
     h+=`<div class="kpis" style="margin:12px 0">${cards.map(c=>kcard(c[0],c[1],c[2],c[3],c[4])).join("")}</div>`;
     // uso de cada talhão nesta safra (para alertar área acima do talhão)
     const uso={}; pl.forEach(x=>uso[x.talhao_id]=(uso[x.talhao_id]||0)+(+x.area_ha||0));
@@ -1837,10 +1837,10 @@ async function agrCorpo(b){
     const uni=(rows,c)=>{ const vs=[...new Set(rows.map(r=>r[c]==null||r[c]===""?"":String(r[c])))]; return vs.length===1?{v:vs[0]}:{v:"",varia:true}; };
     const cuIn=(cu,rows,c,lb,w,tipo)=>{ const u=uni(rows,c); return `<label>${lb}<input data-agcu="${esc(cu)}" data-c="${c}" value="${esc(tipo==="n"?agN(u.v):u.v)}" ${u.varia?'placeholder="varia por talhão"':""} style="width:${w}px" ${tipo==="n"?'inputmode="decimal"':""}></label>`; };
     Object.entries(G2).sort((a,b)=>b[1].ha-a[1].ha).forEach(([cu,g])=>{
-      h+=`<section class="agcu"><div class="agcu-h"><span class="ic" aria-hidden="true">${AG_IC[cu]||"🌱"}</span><div style="flex:1;min-width:180px"><b>${esc(cu)}</b><small>${g.rows.length} talhão(ões) · ${agN(g.ha)} ha · ${agP(TS.ha?g.ha/TS.ha:0)} da safra${g.sc?` · meta ${agN(g.sc/g.ha)} ${g.un}/ha`:""} · <b>${totAno?agP(g.ha/totAno):"–"} do rateio do ano-safra</b>${g.arr?` · arrendamento ${agN(g.arr)} sc`:""}</small></div>
+      h+=`<section class="agcu"><div class="agcu-h"><span class="ic" aria-hidden="true">${AG_IC[cu]||"🌱"}</span><div style="flex:1;min-width:180px"><b>${esc(cu)}</b><small>${g.rows.length} talhão(ões) · ${agN(g.ha)} ha · ${agP(TS.ha?g.ha/TS.ha:0)} da safra${g.sc?` · meta ${agN(g.sc/g.ha)} ${g.un}/ha`:g.un==="ha"&&g.rec?` · receita ${R$(g.rec/g.ha)}/ha`:""} · <b>${totAno?agP(g.ha/totAno):"–"} do rateio do ano-safra</b>${g.arr?` · arrendamento ${agN(g.arr)} sc`:""}</small></div>
         <button type="button" class="agcu-t" data-agtog="${esc(cu)}" aria-expanded="${AG.ab["c:"+cu]?"true":"false"}">${AG.ab["c:"+cu]?"▾ Recolher":"▸ Ver"} talhões (${g.rows.length})</button></div>
         <div class="agcu-d" ${AG.ab["c:"+cu]?"":"hidden"}>
-        <div class="agcu-f">${cuIn(cu,g.rows,"centro_custo","Centro de custo (Ideagri)",110)}<label>Unidade<select data-agcu="${esc(cu)}" data-c="unidade" style="min-height:32px">${Object.entries(AG_UN).map(([u,d])=>`<option value="${u}" ${u===g.un?"selected":""}>${u}/ha · ${d}</option>`).join("")}</select></label>${cuIn(cu,g.rows,"meta_sc_ha",`Meta (${g.un}/ha)`,80,"n")}${cuIn(cu,g.rows,"preco_sc",`Preço (R$/${g.un})`,90,"n")}${cuIn(cu,g.rows,"orc_ha","Orçamento (R$/ha)",100,"n")}</div>
+        <div class="agcu-f">${cuIn(cu,g.rows,"centro_custo","Centro de custo (Ideagri)",110)}<label>Unidade<select data-agcu="${esc(cu)}" data-c="unidade" style="min-height:32px">${Object.entries(AG_UN).map(([u,d])=>`<option value="${u}" ${u===g.un?"selected":""}>${u==="ha"?"R$/ha":u+"/ha"} · ${d}</option>`).join("")}</select></label>${g.un==="ha"?cuIn(cu,g.rows,"preco_sc","Receita estimada (R$/ha)",120,"n"):cuIn(cu,g.rows,"meta_sc_ha",`Meta (${g.un}/ha)`,80,"n")+cuIn(cu,g.rows,"preco_sc",`Preço (R$/${g.un})`,90,"n")}${cuIn(cu,g.rows,"orc_ha","Orçamento (R$/ha)",100,"n")}</div>
         <div class="tw"><table class="dre"><thead><tr><th>Talhão</th><th>Área (ha)</th><th>Arrend. (sc)</th><th>% contrato</th><th>Plantio</th><th>Colheita</th><th></th></tr></thead><tbody>`+
         g.rows.map(x=>{ const ex=ta(x.talhao_id)&&uso[x.talhao_id]>ta(x.talhao_id)+0.005; return `<tr><td style="text-align:left">${selT(x.id,x.talhao_id)}</td><td>${inp(x.id,"area_ha",x.area_ha,80,"n",ex?"agex":"")}${ex?` <span title="Área planejada acima do talhão" aria-label="Área acima do talhão">⚠️</span>`:""}</td><td>${inp(x.id,"arrend_sc",x.arrend_sc,80,"n")}</td><td>${inp(x.id,"arrend_pct",x.arrend_pct,60,"n")}</td><td><input type="date" data-agp="${x.id}" data-c="data_plantio" value="${esc(x.data_plantio||"")}" style="min-height:32px"></td><td><input type="date" data-agp="${x.id}" data-c="data_colheita" value="${esc(x.data_colheita||"")}" style="min-height:32px"></td><td><button class="btn sm ghost" type="button" data-agdel="${x.id}" aria-label="Remover talhão da cultura">✕</button></td></tr>`; }).join("")+
         `<tr class="dt dtf"><td>Total ${esc(cu)}</td><td>${agN(g.ha)}</td><td>${g.arr?agN(g.arr):""}</td><td></td><td></td><td></td><td></td></tr></tbody></table></div>

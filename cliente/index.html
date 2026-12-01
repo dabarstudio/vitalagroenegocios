@@ -1795,7 +1795,7 @@ async function agrCorpo(b){
   let h=`<div class="card"><div class="row" style="justify-content:space-between;flex-wrap:wrap;gap:8px;align-items:flex-end">
       <div><h3 class="pnt" style="margin:0">Planejamento da safra</h3><p class="note" style="margin:2px 0 0">☀️ <b>Safra Verão</b> (anos diferentes, ex.: 26/27) é a principal; 🌤️ <b>Safrinha</b> (mesmo ano, ex.: 27/27) é a de inverno. As duas formam o ano-safra (julho a junho). Dentro de cada safra, cada cultura tem seus talhões; a área de cada cultura no ano-safra define o rateio dos gastos da Agricultura.</p></div>
       <div class="row" style="gap:6px;flex-wrap:wrap;align-items:flex-end"><label class="note" style="display:grid;gap:2px">Safra<select id="agSf" style="min-height:38px">${anos.map(a=>`<optgroup label="Ano-safra ${esc(a)}">${AG.s.filter(x=>agAno(x)===a).sort((x,y)=>(x.tipo==="safrinha")-(y.tipo==="safrinha")).map(optS).join("")}</optgroup>`).join("")}</select></label>
-      <button class="btn sm" type="button" id="agNova">+ Nova safra</button></div></div>
+      <button class="btn sm" type="button" id="agNova">+ Nova safra</button>${sf?`<button class="btn sm ghost" type="button" id="agPdf" title="Exportar o planejamento desta safra em PDF">📄 Exportar PDF</button>`:""}</div></div>
     <form id="agNF" class="agnf" hidden><b>Nova safra</b>
       <label>Tipo<select id="agNt"><option value="verao">☀️ Safra Verão (principal)</option><option value="safrinha">🌤️ Safrinha (inverno)</option></select></label>
       <label>Ano-safra<select id="agNa">${(()=>{const y=new Date().getFullYear(); return [y-2,y-1,y,y+1,y+2].map(v=>`<option value="${v}" ${v===y?"selected":""}>${String(v%100).padStart(2,"0")}/${String((v+1)%100).padStart(2,"0")} (jul/${v} a jun/${v+1})</option>`).join("");})()}</select></label>
@@ -1851,6 +1851,22 @@ async function agrCorpo(b){
     if (totAno) h+=`<h4 style="margin:16px 0 6px">Rateio do ano-safra ${esc(agAno(sf))}</h4><div class="tw"><table class="dre"><thead><tr><th>Safra</th><th>Cultura</th><th>Área (ha)</th><th>% do rateio</th></tr></thead><tbody>`+
       doAno.flatMap(s=>{ const gg={}; AG.p.filter(x=>x.safra_id===s.id).forEach(x=>gg[x.cultura]=(gg[x.cultura]||0)+(+x.area_ha||0)); return Object.entries(gg).sort((a,b)=>b[1]-a[1]).map(([c,a])=>`<tr${s.id===AG.sel?' style="font-weight:600"':""}><td style="text-align:left">${agTi(s).ic} ${esc(s.nome)}</td><td style="text-align:left">${AG_IC[c]||"🌱"} ${esc(c)}</td><td>${agN(a)}</td><td>${agP(a/totAno)}</td></tr>`); }).join("")+
       `<tr class="dt dtf"><td>Total do ano-safra</td><td></td><td>${agN(totAno)}</td><td>100%</td></tr></tbody></table></div><p class="note">Os gastos do centro Agricultura no ano-safra são divididos por essa participação de área. Realizado por cultura = custos dos centros de custo da cultura no Ideagri + essa parte do rateio (passe o mouse no realizado para ver a divisão).</p>`;
+    // relatório para PDF (todas as culturas, sem filtro)
+    { const dt=d=>d?d.split("-").reverse().join("/"):"–", posse=id=>(AG.t.find(t=>t.id===id)||{}).posse||"";
+      const A={ha:0,rec:0,orc:0,real:0}; Object.values(G2).forEach(g=>{A.ha+=g.ha;A.rec+=g.rec;A.orc+=g.orc;A.real+=g.real;});
+      const resA=A.rec?A.rec-Math.max(A.orc,A.real):null;
+      const box=(ic,t,v,sub,neg)=>`<div class="bx${neg?" neg":""}"><span>${ic} ${esc(t)}</span><b>${v}</b><em>${sub||""}</em></div>`;
+      let r=`<h3>${agTi(sf).ic} Planejamento da ${esc(sf.nome)}</h3><p class="note">Ano-safra ${esc(agAno(sf))} (${dt(sf.inicio)} a ${dt(sf.fim)}) · status: ${esc(sf.status)} · ${Object.keys(G2).length} cultura(s) · ${pl.length} talhão(ões)</p>`;
+      r+=`<div class="gr g5">`+box("📐","Área da safra",agN(A.ha)+" ha",`${totAno?agP(A.ha/totAno):"–"} do ano-safra (${agN(totAno)} ha)`)+box("💰","Receita projetada",A.rec?R$(A.rec):"–","meta × preço")+box("🧾","Orçamento",A.orc?R$(A.orc):"–",A.orc&&A.ha?R$(A.orc/A.ha)+"/ha":"não informado")+box("📊","Realizado até hoje",R$(A.real),"Ideagri + rateio da Agricultura",A.orc&&A.real>A.orc)+box(resA==null?"📈":resA>=0?"✅":"🔻","Resultado projetado",resA==null?"–":R$(resA),"receita − maior entre orçado e realizado",resA!=null&&resA<0)+`</div>`;
+      r+=`<h4>Culturas</h4><div class="gr gc">`+Object.entries(G2).sort((a,b)=>b[1].ha-a[1].ha).map(([cu,g])=>{ const res=g.rec?g.rec-Math.max(g.orc,g.real):null;
+        return `<div class="bx cu"><span>${AG_IC[cu]||"🌱"} <b>${esc(cu)}</b></span><b>${agN(g.ha)} ha</b><em>${agP(A.ha?g.ha/A.ha:0)} da safra · ${totAno?agP(g.ha/totAno):"–"} do rateio · ${g.rows.length} talhão(ões)</em><em>${g.un==="ha"?(g.rec?"Receita estimada "+R$(g.rec/g.ha)+"/ha":"Receita R$/ha não informada"):(g.sc?`Meta ${agN(g.sc/g.ha)} ${g.un}/ha · ${agN(g.sc)} ${g.un}`:"Meta não informada")}</em><em>Receita ${g.rec?R$(g.rec):"–"} · Orçamento ${g.orc?R$(g.orc):"–"}</em><em>Realizado ${R$(g.real)}${res!=null?` · Resultado <span class="${res<0?"neg":""}">${R$(res)}</span>`:""}</em></div>`; }).join("")+`</div>`;
+      if (exced.length) r+=`<p class="alerta">⚠️ Área acima do talhão: ${exced.map(([id,a])=>`${esc(tn(id))} com ${agN(a)} ha planejados (talhão de ${agN(ta(id))} ha)`).join("; ")}.</p>`;
+      Object.entries(G2).sort((a,b)=>b[1].ha-a[1].ha).forEach(([cu,g])=>{ const u1=c=>{ const v=[...new Set(g.rows.map(x=>x[c]??""))]; return v.length===1?v[0]:"varia"; };
+        const met=u1("meta_sc_ha"), pr=u1("preco_sc"), oc=u1("orc_ha"), cc=u1("centro_custo");
+        r+=`<div class="cub"><h4>${AG_IC[cu]||"🌱"} ${esc(cu)} · talhões</h4><p class="note">Centro de custo: ${esc(cc||"–")} · Unidade: ${esc(g.un==="ha"?"R$/ha (venda por hectare)":g.un+"/ha ("+(AG_UN[g.un]||g.un)+")")}${g.un!=="ha"?` · Meta: ${met===""?"–":met==="varia"?"varia":agN(met)+" "+g.un+"/ha"}`:""} · ${g.un==="ha"?"Receita":"Preço"}: ${pr===""?"–":pr==="varia"?"varia":R$(pr)+(g.un==="ha"?"/ha":"/"+g.un)} · Orçamento: ${oc===""?"–":oc==="varia"?"varia":R$(oc)+"/ha"}</p>
+          <table><thead><tr><th>Talhão</th><th>Posse</th><th>Área (ha)</th><th>Arrend. (sc)</th><th>% contrato</th><th>Plantio</th><th>Colheita</th></tr></thead><tbody>${g.rows.map(x=>`<tr><td class="l">${esc(tn(x.talhao_id))}</td><td class="l">${esc(posse(x.talhao_id))}</td><td>${agN(x.area_ha)}</td><td>${x.arrend_sc?agN(x.arrend_sc):"–"}</td><td>${x.arrend_pct?agN(x.arrend_pct)+"%":"–"}</td><td>${dt(x.data_plantio)}</td><td>${dt(x.data_colheita)}</td></tr>`).join("")}<tr class="t"><td class="l">Total</td><td></td><td>${agN(g.ha)}</td><td>${g.arr?agN(g.arr):"–"}</td><td></td><td></td><td></td></tr></tbody></table></div>`; });
+      if (totAno) r+=`<div class="cub"><h4>Rateio do ano-safra ${esc(agAno(sf))}</h4><table><thead><tr><th>Safra</th><th>Cultura</th><th>Área (ha)</th><th>% do rateio</th></tr></thead><tbody>`+doAno.flatMap(s=>{ const gg={}; AG.p.filter(x=>x.safra_id===s.id).forEach(x=>gg[x.cultura]=(gg[x.cultura]||0)+(+x.area_ha||0)); return Object.entries(gg).sort((a,b)=>b[1]-a[1]).map(([c,a])=>`<tr><td class="l">${agTi(s).ic} ${esc(s.nome)}</td><td class="l">${esc(c)}</td><td>${agN(a)}</td><td>${agP(a/totAno)}</td></tr>`); }).join("")+`<tr class="t"><td class="l">Total do ano-safra</td><td></td><td>${agN(totAno)}</td><td>100%</td></tr></tbody></table><p class="note">Os gastos do centro Agricultura no ano-safra são divididos pela participação de área de cada cultura.</p></div>`;
+      AG.pdf={tit:"Planejamento da "+sf.nome, html:r}; }
   }
   h+=`</div>`;
   // talhões (dados da propriedade)
@@ -1872,12 +1888,30 @@ async function agrCorpo(b){
     `</tbody></table></div></div>`;
   b.innerHTML=h; agLigar(b);
 }
+function agPdf(){
+  if(!AG.pdf) return; const logo=new URL("../logo.png", location.href).href;
+  const w=window.open("","_blank"); if(!w) return toast("Permita a abertura de janelas para gerar o PDF.");
+  w.document.write(`<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><title>${esc(AG.pdf.tit)} · ${esc(P.emp||"")}</title><style>
+    @page{size:A4;margin:12mm} *{box-sizing:border-box;-webkit-print-color-adjust:exact;print-color-adjust:exact} body{font-family:Arial,Helvetica,sans-serif;color:#1d2b1f;font-size:10.5px;margin:0}
+    header{display:flex;align-items:center;gap:14px;border-bottom:3px solid #2f7d32;padding-bottom:10px;margin-bottom:10px} header img{height:52px} header b{font-size:13px;color:#1f5f24}
+    h3{font-size:16px;margin:4px 0 2px;color:#1f5f24} h4{font-size:12.5px;margin:12px 0 4px;color:#1f5f24} .note{color:#555;margin:2px 0 6px}
+    .gr{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:6px;margin:6px 3px 6px 0} .bx{border:1px solid #cfe0cf;border-left:4px solid #2f7d32;border-radius:6px;padding:6px 8px;break-inside:avoid}
+    .bx span{display:block;color:#555;font-size:9.5px} .bx>b{display:block;font-size:14px;margin:2px 0} .bx em{display:block;font-style:normal;color:#555;font-size:9.5px} .bx.neg{border-left-color:#b3261e} .g5{grid-template-columns:repeat(5,1fr)} .gc{grid-template-columns:repeat(2,1fr)} .gc .bx:last-child:nth-child(odd){grid-column:span 2} .bx.cu span b{font-size:11px;color:#1d2b1f}
+    table{width:100%;border-collapse:collapse;margin:4px 0} th{background:#eef5ee;text-align:right;padding:4px 6px;font-size:9.5px;text-transform:uppercase;color:#1f5f24} td{text-align:right;padding:3px 6px;border-bottom:1px solid #e3ebe4} th:first-child,th:nth-child(2),.l{text-align:left} tr.t td{font-weight:bold;border-top:2px solid #2f7d32;background:#f4f8f4}
+    .cub{break-inside:avoid-page} .neg{color:#b3261e} .alerta{background:#fff7e6;border:1px solid #f3d79a;border-radius:6px;padding:6px 8px}
+    footer{margin-top:14px;color:#777;font-size:9px;border-top:1px solid #ddd;padding-top:6px}
+  </style></head><body><header><img src="${logo}" alt="Vital Agro & Negócios"><div><b>Vital Agro &amp; Negócios</b><div class="note">${esc(P.emp||"")} · planejamento de safra</div></div></header>
+    ${AG.pdf.html}<footer>Gerado em ${new Date().toLocaleString("pt-BR")} pelo portal Vital Agro &amp; Negócios</footer>
+    <script>window.onload=()=>setTimeout(()=>window.print(),300)<\/script></body></html>`);
+  w.document.close(); try{ reg("pdf_planejamento_safra", P.emp||"").catch(()=>{}); }catch(e){}
+}
 function agLigar(b){
   const re=()=>agrCorpo($("#pnBody"));
   const sf=$("#agSf"); if (sf) sf.onchange=e=>{ AG.sel=e.target.value; AG.cul=""; re(); };
   b.querySelectorAll("[data-agsel]").forEach(el=>el.onclick=()=>{ AG.sel=el.dataset.agsel; AG.cul=""; re(); });
   b.querySelectorAll("[data-agcul]").forEach(el=>el.onclick=()=>{ AG.cul=el.dataset.agcul; re(); });
   const st=$("#agSt"); if (st) st.onchange=async e=>{ const {error}=await sb.from("agr_safras").update({status:e.target.value}).eq("id",AG.sel); if(error) return toast("Erro: "+error.message); AG.s.find(x=>x.id===AG.sel).status=e.target.value; toast("Status atualizado."); re(); };
+  const pb=$("#agPdf"); if (pb) pb.onclick=agPdf;
   const nf=$("#agNF"), nn=()=>{ $("#agNn").textContent=agNomeSafra($("#agNt").value,+$("#agNa").value); };
   $("#agNova").onclick=()=>{ nf.hidden=!nf.hidden; nn(); if(!nf.hidden) $("#agNt").focus(); };
   $("#agNt").onchange=nn; $("#agNa").onchange=nn; $("#agNx").onclick=()=>{ nf.hidden=true; };

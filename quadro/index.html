@@ -302,7 +302,17 @@ dialog::backdrop{background:rgba(10,20,14,.45)}
 .cki.feito .ckt{text-decoration:line-through;color:var(--muted)}
 .cki select,.cki input[type=date]{font-size:.8rem;padding:4px 6px;border:1px solid var(--line);border-radius:8px;background:var(--surface);min-width:0;width:100%}
 .cki .atr{border-color:#d9534f;color:#b02a37}
-@media (max-width:640px){#kSt{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.cki{grid-template-columns:22px minmax(0,1fr) minmax(0,1fr) 22px;grid-template-areas:"c t t x" ". r p .";row-gap:4px}.cki input[type=checkbox]{grid-area:c}.cki .ckt{grid-area:t}.cki select{grid-area:r}.cki input[type=date]{grid-area:p}.cki .x{grid-area:x}}
+/* data no formato brasileiro (dd/mm/aaaa) com calendário */
+.dtw{position:relative;display:flex;align-items:center;min-width:0;width:100%}
+.lote .dtw{width:auto}
+.dtw .dtt{flex:1 1 auto;min-width:0;width:100%;padding-right:30px!important}
+.lote .dtw .dtt{width:9.5em}
+.dtw .dtb{position:absolute;right:4px;top:50%;transform:translateY(-50%);border:0;background:none;padding:2px 4px;cursor:pointer;font-size:.95em;line-height:1;opacity:.75}
+.dtw .dtb:hover{opacity:1}
+.dtw input.dtn{position:absolute!important;left:0!important;bottom:0!important;width:1px!important;height:1px!important;min-width:0!important;padding:0!important;border:0!important;opacity:0!important;pointer-events:none!important}
+.cki .dtt{font-size:.8rem;padding:4px 6px;border:1px solid var(--line);border-radius:8px;background:var(--surface)}
+.cki .dtt.atr{border-color:#d9534f;color:#b02a37}
+@media (max-width:640px){#kSt{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.cki{grid-template-columns:22px minmax(0,1fr) minmax(0,1fr) 22px;grid-template-areas:"c t t x" ". r p .";row-gap:4px}.cki input[type=checkbox]{grid-area:c}.cki .ckt{grid-area:t}.cki select{grid-area:r}.cki input[type=date]{grid-area:p}.cki .dtw{grid-area:p}.cki .x{grid-area:x}}
 .ck label{font-weight:400!important}
 .vazio{color:var(--muted);font-size:.85rem;padding:6px 4px}
 /* v-fix: rodape no fim da pagina (nao flutua no iPhone) + cartoes nunca passam da coluna */
@@ -1585,6 +1595,48 @@ async function abrirMembros() {
 }
 $("#dlg").addEventListener("close", () => { S.abertoId = null; });
 iniciar().catch(e => falha("Erro: " + e.message));
+})();
+</script>
+<script>
+/* Campos de data em dd/mm/aaaa, independentemente do idioma do navegador. O campo original (type=date) continua guardando a data (aaaa-mm-dd) e disparando os eventos; o texto visível é só a forma de digitar e ler. */
+(function () {
+  const desc = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value");
+  const iso2br = (v) => /^\d{4}-\d{2}-\d{2}$/.test(v || "") ? v.slice(8, 10) + "/" + v.slice(5, 7) + "/" + v.slice(0, 4) : "";
+  const br2iso = (t) => {
+    const m = String(t || "").trim().match(/^(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{2}|\d{4})$/); if (!m) return null;
+    const y = m[3].length === 2 ? "20" + m[3] : m[3], iso = y + "-" + m[2].padStart(2, "0") + "-" + m[1].padStart(2, "0");
+    const d = new Date(iso + "T12:00:00Z"); return isNaN(d) || d.toISOString().slice(0, 10) !== iso ? null : iso;
+  };
+  const mascara = (t) => { const d = t.replace(/\D/g, "").slice(0, 8); return d.length > 4 ? d.slice(0, 2) + "/" + d.slice(2, 4) + "/" + d.slice(4) : d.length > 2 ? d.slice(0, 2) + "/" + d.slice(2) : d; };
+  function melhora(inp) {
+    if (inp.dataset.brd || !inp.parentNode) return; inp.dataset.brd = "1";
+    const w = document.createElement("span"), t = document.createElement("input"), b = document.createElement("button");
+    w.className = "dtw";
+    t.type = "text"; t.inputMode = "numeric"; t.placeholder = "dd/mm/aaaa"; t.maxLength = 10; t.autocomplete = "off";
+    t.className = ("dtt " + inp.className).trim(); if (inp.title) t.title = inp.title;
+    t.setAttribute("aria-label", (inp.getAttribute("aria-label") || "Data") + " (dd/mm/aaaa)");
+    b.type = "button"; b.className = "dtb"; b.tabIndex = -1; b.title = "Abrir calendário"; b.setAttribute("aria-label", "Abrir calendário"); b.textContent = "📅";
+    inp.parentNode.insertBefore(w, inp); w.append(t, b, inp);
+    inp.classList.add("dtn"); inp.tabIndex = -1; inp.setAttribute("aria-hidden", "true");
+    if (inp.id) { const lb = document.querySelector('label[for="' + inp.id + '"]'); if (lb) { const nid = inp.id + "_br"; t.id = nid; lb.htmlFor = nid; } }
+    const sync = () => { t.value = iso2br(desc.get.call(inp)); t.setCustomValidity(""); };
+    Object.defineProperty(inp, "value", { configurable: true, get() { return desc.get.call(this); }, set(v) { desc.set.call(this, v); sync(); } });
+    sync();
+    t.addEventListener("input", (e) => { e.stopPropagation(); const o = mascara(t.value); if (o !== t.value) t.value = o; t.setCustomValidity(""); });
+    const aplica = () => {
+      const s = t.value.trim(), iso = s === "" ? "" : br2iso(s);
+      if (iso === null) { t.setCustomValidity("Data inválida. Use dd/mm/aaaa."); t.reportValidity(); return; }
+      if (iso !== desc.get.call(inp)) { desc.set.call(inp, iso); inp.dispatchEvent(new Event("input", { bubbles: true })); inp.dispatchEvent(new Event("change", { bubbles: true })); }
+      sync();
+    };
+    t.addEventListener("change", (e) => { e.stopPropagation(); aplica(); });
+    t.addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); aplica(); } });
+    inp.addEventListener("change", sync);
+    b.addEventListener("click", () => { try { inp.showPicker(); } catch (er) { t.focus(); } });
+  }
+  const varre = (raiz) => { if (raiz.matches && raiz.matches('input[type="date"]')) melhora(raiz); if (raiz.querySelectorAll) raiz.querySelectorAll('input[type="date"]').forEach(melhora); };
+  varre(document);
+  new MutationObserver((ms) => { for (const m of ms) for (const n of m.addedNodes) if (n.nodeType === 1) varre(n); }).observe(document.body, { childList: true, subtree: true });
 })();
 </script>
 <script src="/vitalagroenegocios/eggs.js?v=4" defer></script>

@@ -251,6 +251,7 @@ button.kpi[aria-pressed="true"]{border-color:var(--brand);background:var(--ok-bg
 .k.drag{opacity:.4}
 .k .t{font-weight:600;line-height:1.3;overflow-wrap:anywhere;min-width:0}
 .board,.col,.k,.k .m{min-width:0}.k{max-width:100%;overflow:hidden}.col{overflow:clip}
+.k .mailpill{cursor:pointer;background:#E3EDF6;color:#2F6FA6}.k .mailpill:hover{text-decoration:underline}
 .k .pill{max-width:100%;white-space:normal;overflow-wrap:anywhere;line-height:1.35;padding:2px 8px}
 .rbpo{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:12px 14px;display:grid;gap:10px;margin-top:10px}.rbpo .rh{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}.rbpo h3{margin:0;font-size:1rem}.rbpo .rk{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px}.rbpo .rk button{all:unset;cursor:pointer;border-radius:12px;padding:10px 12px;background:var(--surface-2);display:grid;gap:2px}.rbpo .rk button:hover{outline:2px solid var(--brand)}.rbpo .rk b{font-size:1.35rem}.rbpo .rk span{font-size:.8rem;color:var(--muted)}.rbpo .rk em{font-style:normal;font-size:.78rem;font-weight:700}
 .pess{display:flex;gap:6px;flex-wrap:wrap;align-items:center}.pess .lbl{font-size:.8rem;color:var(--muted);font-weight:700;margin-right:2px}.pess .chipb{display:inline-flex;align-items:center;gap:6px;padding:4px 10px 4px 4px}.pess .chipb .av{width:22px;height:22px;font-size:.7rem;margin-left:0}.pess .chipb[data-pp=""]{padding:6px 12px}
@@ -763,6 +764,7 @@ function prazoPill(k, fim) {
   const txt = d < 0 ? `Atrasada ${-d}d` : d === 0 ? "Vence hoje" : d === 1 ? "Vence amanhã" : dBR(k.prazo);
   return `<span class="pill ${cls}">${txt}</span>`;
 }
+const mailDe = (k) => { const m = /https:\/\/mail\.google\.com\/[^\s)<>"]+/.exec(k.descricao || ""); return m ? m[0] : ""; };
 function cardHTML(k) {
   const fim = colDe(k.coluna).concluida;
   const ck = Array.isArray(k.checklist) ? k.checklist : [];
@@ -772,7 +774,7 @@ function cardHTML(k) {
   const ckMeu = ck.filter(i => !i.ok && i.resp === S.user.id).length;
   return `<button class="k" draggable="true" data-id="${k.id}" type="button" aria-label="${esc(k.titulo)}">
     <span class="t">${esc(k.titulo)}</span>
-    <span class="m">${etqPills(k)}${S.marc || (S.q && k.quadro !== S.q.id) ? `<span class="pill" title="Tarefa do quadro ${esc(quadroNome(k.quadro))}">↗ ${esc(quadroNome(k.quadro))}</span>` : ""}${k.aguardando ? `<span class="pill prox" title="Aguardando">⏳ ${esc(k.aguardando)}</span>` : ""}${k.recorrencia ? `<span title="Rotina automática (recorrente)">🔁</span>` : ""}${(k.participantes || []).length ? `<span title="Pessoas marcadas">👥 ${k.participantes.length}</span>` : ""}${k.prioridade ? `<span class="pill ${k.prioridade}">${PRI[k.prioridade]}</span>` : ""}${prazoPill(k, fim)}${ck.length ? `<span class="pill${feitos === ck.length ? " okp" : ""}">☑ ${feitos}/${ck.length}</span>` : ""}${ckAtr ? `<span class="pill atr" title="Itens do checklist com prazo vencido">☑ ${ckAtr} atrasado${ckAtr > 1 ? "s" : ""}</span>` : ""}${ckMeu && k.responsavel !== S.user.id ? `<span class="pill" title="Itens do checklist para você">☑ ${ckMeu} seu${ckMeu > 1 ? "s" : ""}</span>` : ""}${S.coms[k.id] ? `<span>💬 ${S.coms[k.id]}</span>` : ""}${(S.anx || {})[k.id] ? `<span title="Anexos">📎 ${S.anx[k.id]}</span>` : ""}${k.para_todos ? `<span class="pill" title="Responsável: todos">👥 Todos</span>` : ""}${resp ? `<span class="av" title="${esc(resp)}">${esc(ini(resp))}</span>` : ""}</span>
+    <span class="m">${etqPills(k)}${S.marc || (S.q && k.quadro !== S.q.id) ? `<span class="pill" title="Tarefa do quadro ${esc(quadroNome(k.quadro))}">↗ ${esc(quadroNome(k.quadro))}</span>` : ""}${k.aguardando ? `<span class="pill prox" title="Aguardando">⏳ ${esc(k.aguardando)}</span>` : ""}${k.recorrencia ? `<span title="Rotina automática (recorrente)">🔁</span>` : ""}${(k.participantes || []).length ? `<span title="Pessoas marcadas">👥 ${k.participantes.length}</span>` : ""}${k.prioridade ? `<span class="pill ${k.prioridade}">${PRI[k.prioridade]}</span>` : ""}${prazoPill(k, fim)}${ck.length ? `<span class="pill${feitos === ck.length ? " okp" : ""}">☑ ${feitos}/${ck.length}</span>` : ""}${ckAtr ? `<span class="pill atr" title="Itens do checklist com prazo vencido">☑ ${ckAtr} atrasado${ckAtr > 1 ? "s" : ""}</span>` : ""}${ckMeu && k.responsavel !== S.user.id ? `<span class="pill" title="Itens do checklist para você">☑ ${ckMeu} seu${ckMeu > 1 ? "s" : ""}</span>` : ""}${S.coms[k.id] ? `<span>💬 ${S.coms[k.id]}</span>` : ""}${(S.anx || {})[k.id] ? `<span title="Anexos">📎 ${S.anx[k.id]}</span>` : mailDe(k) ? `<span class="pill mailpill" data-mail="${esc(mailDe(k))}" title="Abrir o e-mail (com o anexo original)">📧 E-mail</span>` : ""}${k.para_todos ? `<span class="pill" title="Responsável: todos">👥 Todos</span>` : ""}${resp ? `<span class="av" title="${esc(resp)}">${esc(ini(resp))}</span>` : ""}</span>
   </button>`;
 }
 function render() {
@@ -831,7 +833,7 @@ function render() {
   $$("[data-pp]").forEach(b => b.onclick = () => { S.fAtrib = S.fAtrib === b.dataset.pp ? "" : b.dataset.pp; render(); });
   $$(".k").forEach(b => {
     if (S.sel.has(b.dataset.id)) b.classList.add("sel");
-    b.onclick = () => { if (S.modoSel) { S.sel.has(b.dataset.id) ? S.sel.delete(b.dataset.id) : S.sel.add(b.dataset.id); render(); return; } abrir(b.dataset.id); };
+    b.onclick = (e) => { const ml = e.target.closest("[data-mail]"); if (ml && !S.modoSel) { window.open(ml.dataset.mail, "_blank", "noopener"); return; } if (S.modoSel) { S.sel.has(b.dataset.id) ? S.sel.delete(b.dataset.id) : S.sel.add(b.dataset.id); render(); return; } abrir(b.dataset.id); };
     b.ondragstart = (e) => { e.dataTransfer.setData("text/plain", b.dataset.id); b.classList.add("drag"); };
     b.ondragend = () => b.classList.remove("drag");
   });

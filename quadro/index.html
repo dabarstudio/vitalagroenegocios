@@ -359,6 +359,7 @@ body.tema-papo .clilogo{background:transparent;border:0;padding:0;height:48px}
 body.tema-papo .col:not(.ref) .colh{border-bottom:3px solid var(--papo-ouro)}body.tema-papo .colh h2{color:var(--brand)}
 @media (max-width:640px){body.tema-papo .clilogo{height:36px}}
 .rgb{display:grid;gap:8px;background:var(--surface-2);border-radius:10px;padding:10px 12px;margin-top:6px}.rgb .ckl{display:flex;gap:8px;align-items:center;font-weight:600;font-size:.9rem}
+@media (max-width:640px){#lnkPerf .tx{display:none}}
 </style>
 <script src="/vitalagroenegocios/config.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.117.2/dist/umd/supabase.js"></script>
@@ -373,6 +374,7 @@ body.tema-papo .col:not(.ref) .colh{border-bottom:3px solid var(--papo-ouro)}bod
     <select id="selQ" aria-label="Quadro" hidden style="border:1px solid var(--line);border-radius:10px;padding:8px 10px;background:var(--surface)"></select>
     <button class="sino" id="instalar" type="button" title="Instalar na tela de início" aria-label="Instalar na tela de início" hidden>📲</button>
     <button class="sino" id="sino" type="button" aria-label="Notificações" aria-expanded="false" hidden>🔔<span class="bdg" id="sinoN" hidden>0</span></button>
+    <a class="tab" id="lnkPerf" href="/vitalagroenegocios/desempenho/" title="Desempenho do time (só para a gestão)" hidden>📊 <span class="tx">Desempenho</span></a>
     <a class="tab" href="/vitalagroenegocios/cliente/">Área do cliente</a>
   </div>
 </header>
@@ -538,6 +540,7 @@ async function iniciar() {
   iniciarNotif();
   iniciarTicker();
   if (!EMBED) { iniciarInstalar(); convitePush(); }
+  if (!EMBED) sb.rpc("cq_perf_empresas").then(({ data }) => { const l = $("#lnkPerf"); if (l && data && data.length) { l.href = "/vitalagroenegocios/desempenho/?empresa=" + encodeURIComponent(data[0].empresa); l.hidden = false; } }, () => {}); /* painel de desempenho: só gestão */
   if (new URLSearchParams(location.search).get("card")) { abrirPorUrl(location.href); history.replaceState(null, "", location.pathname); }
   setInterval(() => { if (document.visibilityState === "visible" && !$("#dlg").open && !document.querySelector(".addf")) carregar(true); }, 30000);
   document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible" && !$("#dlg").open) carregar(true); });

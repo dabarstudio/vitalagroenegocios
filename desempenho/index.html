@@ -1,0 +1,516 @@
+<!doctype html>
+<html lang="pt-BR" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#00582F">
+<meta name="robots" content="noindex">
+<title>Desempenho do time · Vital Agro &amp; Negócios</title>
+<link rel="icon" href="/vitalagroenegocios/logo.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Poppins:wght@600;700&family=Source+Sans+3:wght@400;600;700&display=swap">
+<style>
+:root{
+  color-scheme:light;
+  --bg:#F3F6F1; --surface:#FFFFFF; --surface-2:#E8EFE4; --line:#D3DECD;
+  --fg:#18241B; --muted:#57665A; --brand:#00582F; --brand-2:#007941; --leaf:#79C25B; --on-brand:#FFFFFF;
+  --warn:#8A5A00; --warn-bg:#FFF3D6; --bad:#B3261E; --bad-bg:#FBE4E1; --ok:#1F7A3F; --ok-bg:#E1F2E5; --info:#2F6FA6; --info-bg:#E3EDF6;
+  --serie2:#C27A12;
+  --display:"Poppins","Segoe UI",system-ui,sans-serif; --body:"Source Sans 3","Segoe UI",system-ui,sans-serif; --r:12px;
+}
+html{padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--fg);font-family:var(--body);font-size:16px;line-height:1.5}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--surface)}
+img{max-width:100%}
+h1,h2,h3{font-family:var(--display);text-wrap:balance;margin:0;line-height:1.2}
+h2{font-size:1.1rem;color:var(--brand)}
+button,input,select{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--leaf);outline-offset:2px}
+.wrap{max-width:1180px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.top{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var(--surface);border-bottom:1px solid var(--line)}
+.top .wrap{display:flex;align-items:center;gap:12px;padding-block:10px}
+.logo{width:44px;height:44px;border-radius:10px;background:#fff;display:grid;place-items:center;flex:none;border:1px solid var(--line)}
+.logo img{width:36px}
+.clilogo{height:40px;width:auto;flex:none}
+.brandtxt{min-width:0}
+.brandtxt b{font-family:var(--display);display:block;color:var(--brand)}
+.brandtxt span{font-size:.8rem;color:var(--muted)}
+.spacer{flex:1}
+.top a.tab{padding:8px 12px;border-radius:8px;color:var(--muted);font-weight:600;white-space:nowrap;text-decoration:none}
+.top a.tab:hover{background:var(--surface-2);color:var(--brand)}
+@media (max-width:640px){.clilogo{display:none}.top a.tab .tx{display:none}}
+main{padding-block:18px 48px;display:grid;gap:16px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:18px;min-width:0}
+.note{color:var(--muted);font-size:.88rem;margin:0}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.btn{border:1px solid var(--line);background:var(--surface);padding:8px 14px;border-radius:10px;font-weight:600;cursor:pointer;display:inline-flex;align-items:center;gap:6px;text-decoration:none;color:var(--fg)}
+.btn.primary{background:var(--brand);border-color:var(--brand);color:var(--on-brand)}
+.btn.sm{padding:5px 10px;font-size:.86rem}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+select,input[type=number],input[type=search]{border:1px solid var(--line);background:var(--surface);border-radius:10px;padding:8px 10px;min-width:0}
+.aviso{background:var(--warn-bg);color:var(--warn);border-radius:var(--r);padding:12px 16px;font-size:.93rem}
+.aviso b{color:inherit}
+/* faixa de indicadores */
+.kpis{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:12px}
+@media (max-width:1000px){.kpis{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media (max-width:560px){.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.kpi{all:unset;box-sizing:border-box;cursor:pointer;background:var(--surface);border:1px solid var(--line);border-left:5px solid var(--line);border-radius:var(--r);padding:12px 14px;display:grid;gap:2px;min-width:0}
+.kpi:hover{border-color:var(--brand-2)}
+.kpi:focus-visible{outline:3px solid var(--leaf);outline-offset:2px}
+.kpi .rot{font-size:.78rem;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);font-weight:700}
+.kpi .val{font-family:var(--display);font-size:1.7rem;font-weight:700;line-height:1.15}
+.kpi .cmp{font-size:.82rem;color:var(--muted)}
+.kpi.ok{border-left-color:var(--ok)} .kpi.ok .val{color:var(--ok)}
+.kpi.am{border-left-color:#D99A1E} .kpi.am .val{color:var(--warn)}
+.kpi.ru{border-left-color:var(--bad)} .kpi.ru .val{color:var(--bad)}
+/* achados */
+.achados{margin:0;padding-left:1.2em;display:grid;gap:6px}
+/* tabelas */
+.tablewrap{overflow-x:auto;border:1px solid var(--line);border-radius:var(--r);background:var(--surface)}
+table{border-collapse:collapse;width:100%;font-size:.92rem;font-variant-numeric:tabular-nums}
+th,td{padding:9px 12px;text-align:left;border-bottom:1px solid var(--line);vertical-align:middle}
+th{font-size:.74rem;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);background:var(--surface-2);white-space:nowrap}
+td.num,th.num{text-align:right;white-space:nowrap}
+tfoot td{font-weight:700;background:var(--surface-2)}
+.lk{all:unset;cursor:pointer;color:var(--brand-2);font-weight:700;border-bottom:1px dotted currentColor}
+.lk:hover{color:var(--brand)}
+.lk:focus-visible{outline:2px solid var(--leaf)}
+.zero{color:var(--muted)}
+.sem{display:inline-block;min-width:3.4em;text-align:center;border-radius:999px;padding:1px 8px;font-weight:700}
+.sem.ok{background:var(--ok-bg);color:var(--ok)} .sem.am{background:var(--warn-bg);color:var(--warn)} .sem.ru{background:var(--bad-bg);color:var(--bad)} .sem.nd{background:var(--surface-2);color:var(--muted)}
+.disc{display:inline-block;border-radius:6px;padding:0 6px;font-size:.75rem;font-weight:700;background:var(--info-bg);color:var(--info);margin-left:6px}
+.grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+@media (max-width:860px){.grid2{grid-template-columns:minmax(0,1fr)}}
+.lista{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.lista li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 10px;align-items:start;border-bottom:1px solid var(--line);padding-bottom:8px}
+.lista li:last-child{border-bottom:0}
+.lista a{color:var(--fg);font-weight:600;text-decoration:none}
+.lista a:hover{color:var(--brand-2);text-decoration:underline}
+.lista .q{grid-column:1/-1;font-size:.82rem;color:var(--muted)}
+.pill{border-radius:999px;padding:1px 9px;font-size:.78rem;font-weight:700;white-space:nowrap;background:var(--surface-2);color:var(--muted)}
+.pill.ru{background:var(--bad-bg);color:var(--bad)} .pill.am{background:var(--warn-bg);color:var(--warn)} .pill.ok{background:var(--ok-bg);color:var(--ok)}
+/* gráfico */
+.graf{width:100%;height:auto;display:block}
+.leg{display:flex;gap:16px;flex-wrap:wrap;font-size:.85rem;color:var(--muted)}
+.leg i{display:inline-block;width:18px;height:3px;border-radius:2px;vertical-align:middle;margin-right:6px}
+/* detalhe */
+dialog{border:0;border-radius:16px;padding:0;width:min(980px,calc(100vw - 24px));max-height:calc(100vh - 48px);box-shadow:0 20px 60px rgba(0,0,0,.3);background:var(--surface);color:var(--fg)}
+dialog::backdrop{background:rgba(16,32,20,.45)}
+.dlg{display:grid;gap:12px;padding:18px}
+.dlg .tablewrap{max-height:60vh;overflow:auto}
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(24px + env(safe-area-inset-bottom,0px));background:var(--fg);color:var(--bg);padding:10px 16px;border-radius:10px;font-weight:600;z-index:20;max-width:calc(100vw - 32px)}
+.meta{display:inline-flex;align-items:center;gap:6px;font-size:.9rem}
+.meta input{width:4.2em;padding:5px 8px}
+</style>
+<script src="/vitalagroenegocios/config.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.117.2/dist/umd/supabase.js"></script>
+</head>
+<body>
+<header class="top">
+  <div class="wrap">
+    <a class="logo" href="/vitalagroenegocios/" title="Página inicial da Vital"><img src="/vitalagroenegocios/logo.png" alt="Vital Agro &amp; Negócios"></a>
+    <img class="clilogo" id="cliLogo" alt="" hidden>
+    <div class="brandtxt"><b>Desempenho do time</b><span id="subEmp">Painel da gestão · visível só para quem gere o time</span></div>
+    <div class="spacer"></div>
+    <select id="selEmp" aria-label="Empresa" hidden></select>
+    <a class="tab" href="/vitalagroenegocios/quadro/" title="Voltar ao Quadro de tarefas">📋 <span class="tx">Quadro</span></a>
+  </div>
+</header>
+<main class="wrap" id="app"><div class="card"><p class="note">Carregando…</p></div></main>
+<dialog id="dlg" aria-label="Detalhe"></dialog>
+<div class="toast" id="toast" hidden></div>
+<script>
+(() => {
+"use strict";
+const $ = (s, el = document) => el.querySelector(s);
+const $$ = (s, el = document) => [...el.querySelectorAll(s)];
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+let toastT; function toast(m) { const t = $("#toast"); t.textContent = m; t.hidden = false; clearTimeout(toastT); toastT = setTimeout(() => t.hidden = true, 3500); }
+const CFG = window.VITAL_CONFIG || {};
+const sb = window.supabase.createClient(CFG.supabaseUrl, CFG.supabaseAnonKey, { auth: { persistSession: true, autoRefreshToken: true } });
+const LOGOS = { "Agro TNZ": "/vitalagroenegocios/clientes/agro-tnz.png" };
+const MESES = ["janeiro","fevereiro","março","abril","maio","junho","julho","agosto","setembro","outubro","novembro","dezembro"];
+
+/* ---------- datas (tudo em dia local, aaaa-mm-dd) ---------- */
+const diaLocal = (iso) => { if (!iso) return ""; const d = new Date(iso); return new Date(d.getTime() - d.getTimezoneOffset() * 6e4).toISOString().slice(0, 10); };
+const hoje = () => diaLocal(new Date().toISOString());
+const dif = (a, b) => Math.round((new Date(a + "T12:00") - new Date(b + "T12:00")) / 864e5); /* a − b em dias */
+const somaDias = (d, n) => diaLocal(new Date(new Date(d + "T12:00").getTime() + n * 864e5).toISOString());
+const br = (d) => d ? d.slice(8, 10) + "/" + d.slice(5, 7) + "/" + d.slice(0, 4) : "";
+const brC = (d) => d ? d.slice(8, 10) + "/" + d.slice(5, 7) : "";
+const fimMes = (ym) => { const [y, m] = ym.split("-").map(Number); return diaLocal(new Date(y, m, 0, 12).toISOString()); };
+const mesAnt = (ym) => { const [y, m] = ym.split("-").map(Number); return m === 1 ? (y - 1) + "-12" : y + "-" + String(m - 1).padStart(2, "0"); };
+const nomeMes = (ym) => MESES[+ym.slice(5, 7) - 1] + "/" + ym.slice(0, 4);
+const segunda = (d) => { const x = new Date(d + "T12:00"); return somaDias(d, -((x.getDay() + 6) % 7)); };
+const pct = (a, b) => b ? Math.round(100 * a / b) : null;
+const fmt1 = (n) => n == null ? "–" : n.toLocaleString("pt-BR", { maximumFractionDigits: 1 });
+
+const S = { emp: null, dados: null, mes: null };
+
+/* ---------- DISC: só o necessário para orientar a conversa ---------- */
+const FATOR = { A: "D", B: "I", C: "S", D: "C" };
+const DISC = {
+  D: { nome: "Dominância", conversa: ["Vá direto ao ponto, com números, objetivo e prazo", "Pergunte como a pessoa resolveria, em vez de dar a solução pronta", "Reconheça as entregas e combine a meta do próximo mês"], cuidado: "Cobre o atraso sem rodeios, mas sem confronto: foque no resultado esperado." },
+  I: { nome: "Influência", conversa: ["Comece reconhecendo o esforço e o que deu certo", "Transforme as ideias em próximos passos com data", "Combine checkpoints curtos durante o mês"], cuidado: "Tende a minimizar atrasos: mostre os números e feche a conversa com compromissos por escrito." },
+  S: { nome: "Estabilidade", conversa: ["Tom calmo, em lugar reservado", "Explique o porquê de cada ajuste e dê tempo para responder", "Ofereça apoio concreto para destravar o que está parado"], cuidado: "Pode aceitar mais tarefas do que dá conta: ajude a dizer não e a priorizar." },
+  C: { nome: "Conformidade", conversa: ["Traga os dados e deixe a pessoa conferir", "Seja específico: qual tarefa, qual prazo, qual critério de pronto", "Respeite o tempo de análise, mas combine um prazo máximo"], cuidado: "Cobra muito de si mesmo: separe o erro da pessoa e evite crítica genérica." }
+};
+function perfilDisc(resp) {
+  const c = { D: 0, I: 0, S: 0, C: 0 }; let n = 0;
+  for (const l of String(resp || "")) if (FATOR[l]) { c[FATOR[l]]++; n++; }
+  if (!n) return null;
+  const ord = ["D", "I", "S", "C"].sort((a, b) => c[b] - c[a]);
+  return { principal: ord[0], secundario: ord[1], pct: Object.fromEntries(Object.entries(c).map(([k, v]) => [k, Math.round(100 * v / n)])) };
+}
+
+/* ---------- início ---------- */
+async function iniciar() {
+  const { data: { session } } = await sb.auth.getSession();
+  if (!session) { location.href = "/vitalagroenegocios/cliente/?volta=/vitalagroenegocios/desempenho/"; return; }
+  const { data: emps, error } = await sb.rpc("cq_perf_empresas");
+  if (error) return falha("Não foi possível abrir o painel: " + error.message);
+  if (!emps || !emps.length) return falha("Este painel é só para a gestão do time. Se você precisa de acesso, fale com a Vital.");
+  S.emps = emps;
+  const pedida = new URLSearchParams(location.search).get("empresa");
+  let salvo = null; try { salvo = localStorage.getItem("perf.emp"); } catch {}
+  S.emp = (emps.find(e => e.empresa === pedida) || emps.find(e => e.empresa === salvo) || emps[0]).empresa;
+  if (emps.length > 1) {
+    const sel = $("#selEmp"); sel.hidden = false;
+    sel.innerHTML = emps.map(e => `<option${e.empresa === S.emp ? " selected" : ""}>${esc(e.empresa)}</option>`).join("");
+    sel.onchange = () => { S.emp = sel.value; try { localStorage.setItem("perf.emp", S.emp); } catch {} S.mes = null; carregar(); };
+  }
+  await carregar();
+}
+function falha(msg) { $("#app").innerHTML = `<div class="card"><h2>Desempenho do time</h2><p>${esc(msg)}</p><a class="btn" href="/vitalagroenegocios/quadro/">Voltar ao Quadro</a></div>`; }
+
+async function carregar() {
+  $("#app").innerHTML = `<div class="card"><p class="note">Carregando os números de ${esc(S.emp)}…</p></div>`;
+  const { data, error } = await sb.rpc("cq_perf_dados", { p_empresa: S.emp });
+  if (error) return falha("Não foi possível carregar: " + error.message);
+  const lg = $("#cliLogo"); if (LOGOS[S.emp]) { lg.src = LOGOS[S.emp]; lg.alt = S.emp; lg.hidden = false; } else lg.hidden = true;
+  $("#subEmp").textContent = S.emp + " · painel da gestão (visível só para você)";
+  S.dados = preparar(data);
+  if (!S.mes) { const h = hoje(); S.mes = +h.slice(8, 10) <= 5 ? mesAnt(h.slice(0, 7)) : h.slice(0, 7); } /* nos primeiros dias, abre no mês que acabou de fechar */
+  desenhar();
+}
+
+/* ---------- preparação: um registro por tarefa, já com dono e datas ---------- */
+function preparar(d) {
+  const col = new Map(d.colunas.map(c => [c.id, c]));
+  const quadro = new Map(d.quadros.map(q => [q.id, q]));
+  const pessoas = d.pessoas.slice().sort((a, b) => a.nome.localeCompare(b.nome));
+  const ids = new Set(pessoas.map(p => p.user_id));
+  const nome = new Map(pessoas.map(p => [p.user_id, p.nome]));
+  const disc = new Map((d.disc || []).map(x => [x.user_id, perfilDisc(x.respostas)]));
+  /* eventos por tarefa */
+  const evs = new Map();
+  for (const e of d.eventos) { if (!evs.has(e.cartao)) evs.set(e.cartao, []); evs.get(e.cartao).push(e); }
+  const rePz = /prazo:\s*(\d{2}\/\d{2}\/\d{4}|sem prazo)/i;
+  const tarefas = [];
+  for (const k of d.cartoes) {
+    const c = col.get(k.coluna); if (!c || c.referencia) continue;
+    let donos = [];
+    if (k.responsavel) donos = ids.has(k.responsavel) ? [k.responsavel] : [];
+    else if (k.para_todos) donos = [...ids];
+    else donos = (k.participantes || []).filter(u => ids.has(u));
+    const ev = evs.get(k.id) || [];
+    const criado = diaLocal(k.criado_em), concl = c.concluida && k.concluido_em ? diaLocal(k.concluido_em) : "";
+    /* remarcações: mudanças de prazo depois que a tarefa já tinha prazo, fora dos 10 primeiros minutos */
+    const t0 = new Date(k.criado_em).getTime();
+    let jaTinha = false; const remarc = [];
+    for (const e of ev) {
+      const m = e.acao === "editou" && rePz.exec(e.detalhe || ""); if (!m) continue;
+      if (jaTinha && new Date(e.em).getTime() - t0 > 6e5) remarc.push({ dia: diaLocal(e.em), quem: e.nome, para: m[1] });
+      jaTinha = true;
+    }
+    if (!jaTinha && k.prazo) jaTinha = true;
+    const ultMov = ev.length ? ev[ev.length - 1].em : k.atualizado_em || k.criado_em;
+    const valida = !!k.prazo && !(criado > k.prazo); /* criada já vencida não entra na conta de prazo */
+    tarefas.push({
+      id: k.id, titulo: k.titulo, quadro: (quadro.get(k.quadro) || {}).nome || "", coluna: c.nome, donos, prazo: k.prazo || "", criado, concl,
+      aberta: !c.concluida, rotina: !!k.recorrencia, valida, remarc, ultMov: diaLocal(ultMov),
+      aguardando: k.aguardando, aguardandoUid: k.aguardando_uid, aguardandoDesde: k.aguardando_desde ? diaLocal(k.aguardando_desde) : "",
+      itensAtr: (Array.isArray(k.checklist) ? k.checklist : []).filter(i => !i.ok && i.prazo && i.prazo < hoje() && c && !c.concluida).map(i => ({ t: i.t, prazo: i.prazo, resp: i.resp }))
+    });
+  }
+  const primeiro = tarefas.reduce((m, t) => t.criado && t.criado < m ? t.criado : m, hoje());
+  return { pessoas, nome, disc, tarefas, cfg: d.config || { meta_prazo: 85, inicio: "2027-01-01" }, primeiro };
+}
+
+/* ---------- cálculo dos indicadores para um conjunto de tarefas num período ---------- */
+function calc(ts, ini, fim) {
+  const hj = hoje();
+  const ent = ts.filter(t => t.concl && t.concl >= ini && t.concl <= fim);
+  const comPz = ent.filter(t => t.valida);
+  const noPz = comPz.filter(t => t.concl <= t.prazo), fora = comPz.filter(t => t.concl > t.prazo);
+  const atrMed = fora.length ? fora.reduce((s, t) => s + dif(t.concl, t.prazo), 0) / fora.length : null;
+  const exec = ent.map(t => dif(t.concl, t.criado)).sort((a, b) => a - b);
+  const execMed = exec.length ? exec[Math.floor(exec.length / 2)] : null;
+  const rot = ts.filter(t => t.rotina && t.valida && t.prazo >= ini && t.prazo <= fim && t.prazo < hj);
+  const rotOk = rot.filter(t => t.concl && t.concl <= t.prazo);
+  const remarc = []; for (const t of ts) for (const r of t.remarc) if (r.dia >= ini && r.dia <= fim) remarc.push({ t, r });
+  const abertas = ts.filter(t => t.aberta);
+  const atrasadas = abertas.filter(t => t.prazo && t.prazo < hj);
+  const paradas = abertas.filter(t => dif(hj, t.ultMov) > 7 && dif(hj, t.criado) > 7);
+  return { ent, comPz, noPz, fora, pctPz: pct(noPz.length, comPz.length), atrMed, execMed, rot, rotOk, pctRot: pct(rotOk.length, rot.length), remarc, abertas, atrasadas, paradas };
+}
+const daPessoa = (u) => S.dados.tarefas.filter(t => t.donos.includes(u));
+const doTime = () => S.dados.tarefas.filter(t => t.donos.length);
+
+/* semáforo: verde atingiu, amarelo até 10 pontos fora, vermelho pior */
+const corPct = (v, meta) => v == null ? "nd" : v >= meta ? "ok" : v >= meta - 10 ? "am" : "ru";
+const corQtd = (v) => v === 0 ? "ok" : v <= 3 ? "am" : "ru";
+function compara(a, b, un, melhorMaior) {
+  if (a == null || b == null) return "sem base no mês anterior";
+  const d = Math.round((a - b) * 10) / 10; if (!d) return "igual ao mês anterior";
+  const bom = (d > 0) === melhorMaior;
+  return `<span style="color:var(--${bom ? "ok" : "bad"})">${d > 0 ? "▲" : "▼"} ${fmt1(Math.abs(d))}${un}</span> vs mês anterior`;
+}
+
+/* ---------- tela ---------- */
+function desenhar() {
+  const D = S.dados, meta = D.cfg.meta_prazo, hj = hoje();
+  const ini = S.mes + "-01", fim = S.mes === hj.slice(0, 7) ? hj : fimMes(S.mes);
+  const ap = mesAnt(S.mes), iniA = ap + "-01", fimA = fimMes(ap);
+  const T = calc(doTime(), ini, fim), A = calc(doTime(), iniA, fimA);
+  const B = (v) => fimA >= D.primeiro ? v : null; /* mês anterior ao início do quadro não serve de base */
+  const meses = []; for (let m = D.primeiro.slice(0, 7); m <= hj.slice(0, 7); ) { meses.push(m); const [y, mm] = m.split("-").map(Number); m = mm === 12 ? (y + 1) + "-01" : y + "-" + String(mm + 1).padStart(2, "0"); }
+  if (!meses.includes(S.mes)) meses.push(S.mes);
+  const emAjuste = hj < D.cfg.inicio;
+  const andamento = S.mes === hj.slice(0, 7);
+
+  const P = D.pessoas.map(p => ({ p, c: calc(daPessoa(p.user_id), ini, fim), a: calc(daPessoa(p.user_id), iniA, fimA), disc: D.disc.get(p.user_id) }));
+  S.P = P; S.T = T; S.per = { ini, fim };
+
+  $("#app").innerHTML = `
+  <div class="card row" style="justify-content:space-between">
+    <div class="row">
+      <label class="note" for="selMes">Mês</label>
+      <select id="selMes">${meses.slice().reverse().map(m => `<option value="${m}"${m === S.mes ? " selected" : ""}>${nomeMes(m)}</option>`).join("")}</select>
+      <span class="note">${andamento ? `em andamento · dados até ${br(hj)}` : `fechado · ${br(ini)} a ${br(fim)}`}</span>
+    </div>
+    <div class="row">
+      <span class="meta"><label for="inMeta">Meta de entrega no prazo</label><input id="inMeta" type="number" min="1" max="100" value="${meta}">%</span>
+      <button class="btn sm" id="btnMeta" type="button">Salvar meta</button>
+      <button class="btn sm" id="btnCsv" type="button">⬇️ CSV por pessoa</button>
+    </div>
+  </div>
+  ${emAjuste ? `<div class="aviso"><b>Período de ajuste.</b> A contagem oficial começa em ${br(D.cfg.inicio)}. Até lá os números servem para o time se acostumar com a ferramenta e para calibrar a meta, não para avaliação.</div>` : ""}
+
+  <section class="kpis" aria-label="Indicadores do time">
+    ${kpi("pz", "Entregas no prazo", T.pctPz == null ? "–" : T.pctPz + "%", corPct(T.pctPz, meta), `meta ${meta}% · ` + compara(T.pctPz, B(A.pctPz), " p.p.", true))}
+    ${kpi("ent", "Entregas no mês", T.ent.length, "", compara(T.ent.length, B(A.ent.length), "", true))}
+    ${kpi("atr", "Atrasadas agora", T.atrasadas.length, corQtd(T.atrasadas.length), `${T.abertas.length} em aberto no total`)}
+    ${kpi("am", "Atraso médio", T.atrMed == null ? "–" : fmt1(T.atrMed) + " d", T.atrMed == null ? "" : T.atrMed <= 2 ? "ok" : T.atrMed <= 5 ? "am" : "ru", T.fora.length ? `${T.fora.length} entrega${T.fora.length > 1 ? "s" : ""} fora do prazo · ` + compara(T.atrMed, B(A.atrMed), " d", false) : "nenhuma entrega fora do prazo")}
+    ${kpi("rot", "Rotinas no prazo", T.pctRot == null ? "–" : T.pctRot + "%", corPct(T.pctRot, meta), `${T.rotOk.length} de ${T.rot.length} rotinas vencidas no mês`)}
+    ${kpi("rem", "Prazos remarcados", T.remarc.length, T.remarc.length <= 2 ? "ok" : T.remarc.length <= 6 ? "am" : "ru", compara(T.remarc.length, B(A.remarc.length), "", false))}
+  </section>
+
+  <section class="card" aria-labelledby="hAch"><h2 id="hAch">O que pede atenção</h2><ul class="achados" style="margin-top:10px">${achados(P, T, A, meta).map(x => `<li>${x}</li>`).join("")}</ul></section>
+
+  <section class="card" aria-labelledby="hPes" style="display:grid;gap:10px">
+    <div class="row" style="justify-content:space-between"><h2 id="hPes">Por pessoa · ${nomeMes(S.mes)}</h2><span class="note">Clique em qualquer número para ver as tarefas.</span></div>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Pessoa</th><th class="num">Entregas</th><th class="num">No prazo</th><th class="num">Atraso médio</th><th class="num">Rotinas no prazo</th><th class="num">Remarcações</th><th class="num">Em aberto</th><th class="num">Atrasadas agora</th><th class="num">Paradas +7 dias</th><th class="num">Tempo médio</th><th></th></tr></thead>
+      <tbody>${P.map(x => linhaPessoa(x, meta)).join("")}</tbody>
+      <tfoot><tr><td>Time</td><td class="num">${T.ent.length}</td><td class="num"><span class="sem ${corPct(T.pctPz, meta)}">${T.pctPz == null ? "–" : T.pctPz + "%"}</span></td><td class="num">${T.atrMed == null ? "–" : fmt1(T.atrMed) + " d"}</td><td class="num">${T.pctRot == null ? "–" : T.pctRot + "%"}</td><td class="num">${T.remarc.length}</td><td class="num">${T.abertas.length}</td><td class="num">${T.atrasadas.length}</td><td class="num">${T.paradas.length}</td><td class="num">${T.execMed == null ? "–" : T.execMed + " d"}</td><td></td></tr></tfoot>
+    </table></div>
+    <p class="note">No prazo: entregas do mês concluídas até o prazo (tarefas criadas já vencidas ficam fora da conta). Tarefas sem responsável e marcadas "para todos" contam para cada pessoa. Tempo médio: mediana de dias entre criar e concluir.</p>
+  </section>
+
+  <section class="card" aria-labelledby="hEvo" style="display:grid;gap:10px">
+    <div class="row" style="justify-content:space-between"><h2 id="hEvo">Evolução semana a semana</h2>
+      <select id="selPes" aria-label="Comparar com"><option value="">Só o time</option>${D.pessoas.map(p => `<option value="${p.user_id}"${S.evoP === p.user_id ? " selected" : ""}>${esc(p.nome)}</option>`).join("")}</select></div>
+    <div id="evo"></div>
+  </section>
+
+  <div class="grid2">
+    <section class="card" aria-labelledby="hPar"><h2 id="hPar">Paradas há mais de 7 dias</h2><p class="note" style="margin:4px 0 10px">Tarefas em aberto sem nenhuma movimentação na última semana.</p>${listaTarefas(T.paradas.slice().sort((a, b) => a.ultMov.localeCompare(b.ultMov)).slice(0, 12), t => `<span class="pill am">${dif(hj, t.ultMov)} dias</span>`, "Nada parado. 👏")}</section>
+    <section class="card" aria-labelledby="hAg"><h2 id="hAg">Aguardando alguém</h2><p class="note" style="margin:4px 0 10px">Quem está segurando cada tarefa, e há quanto tempo.</p>${listaTarefas(T.abertas.filter(t => t.aguardando).sort((a, b) => (a.aguardandoDesde || "").localeCompare(b.aguardandoDesde || "")).slice(0, 12), t => `<span class="pill ${t.aguardandoDesde && dif(hj, t.aguardandoDesde) > 3 ? "ru" : "am"}">${t.aguardandoDesde ? dif(hj, t.aguardandoDesde) + " dias" : "aguardando"}</span>`, "Nenhuma tarefa travada esperando alguém.", t => `Aguardando: ${esc(t.aguardandoUid ? (D.nome.get(t.aguardandoUid) || "outra pessoa") : (typeof t.aguardando === "string" ? t.aguardando : "alguém"))}`)}</section>
+  </div>
+  <section class="card" aria-labelledby="hVel"><h2 id="hVel">Atrasadas mais antigas</h2><p class="note" style="margin:4px 0 10px">As que mais pesam: priorize na próxima conversa com o time.</p>${listaTarefas(T.atrasadas.slice().sort((a, b) => a.prazo.localeCompare(b.prazo)).slice(0, 12), t => `<span class="pill ru">${dif(hj, t.prazo)} dias</span>`, "Nenhuma tarefa atrasada. 🔥")}</section>
+  <p class="note">A Vital mantém este painel. Os números saem do Quadro de tarefas, em tempo real.</p>`;
+
+  $("#selMes").onchange = (e) => { S.mes = e.target.value; desenhar(); };
+  $("#selPes").onchange = (e) => { S.evoP = e.target.value; evolucao(); };
+  $("#btnMeta").onclick = salvarMeta;
+  $("#btnCsv").onclick = () => csv(`desempenho-${S.emp}-${S.mes}.csv`, [["Pessoa", "Entregas", "No prazo %", "Atraso médio (dias)", "Rotinas no prazo %", "Remarcações", "Em aberto", "Atrasadas agora", "Paradas +7 dias", "Tempo médio (dias)"],
+    ...P.map(x => [x.p.nome, x.c.ent.length, x.c.pctPz ?? "", x.c.atrMed == null ? "" : x.c.atrMed, x.c.pctRot ?? "", x.c.remarc.length, x.c.abertas.length, x.c.atrasadas.length, x.c.paradas.length, x.c.execMed ?? ""])]);
+  $$("[data-k]").forEach(b => b.onclick = () => abrirKpi(b.dataset.k));
+  $$("[data-d]").forEach(b => b.onclick = () => abrirPessoa(b.dataset.u, b.dataset.d));
+  $$("[data-ficha]").forEach(b => b.onclick = () => ficha(b.dataset.ficha));
+  evolucao();
+}
+function kpi(k, rot, val, cor, cmp) { return `<button type="button" class="kpi ${cor}" data-k="${k}" aria-label="${esc(rot)}: ${esc(String(val))}. Ver tarefas"><span class="rot">${rot}</span><span class="val">${val}</span><span class="cmp">${cmp}</span></button>`; }
+function linhaPessoa(x, meta) {
+  const c = x.c, u = x.p.user_id;
+  const n = (v, d, extra = "") => v ? `<button type="button" class="lk" data-u="${u}" data-d="${d}">${v}${extra}</button>` : `<span class="zero">0</span>`;
+  const dp = x.disc ? `<span class="disc" title="Perfil DISC: ${DISC[x.disc.principal].nome}">${x.disc.principal}</span>` : "";
+  return `<tr><td style="white-space:nowrap"><b>${esc(x.p.nome)}</b>${dp}</td>
+    <td class="num">${n(c.ent.length, "ent")}</td>
+    <td class="num">${c.comPz.length ? `<button type="button" class="lk" data-u="${u}" data-d="pz" style="border:0"><span class="sem ${corPct(c.pctPz, meta)}">${c.pctPz}%</span></button>` : `<span class="sem nd">–</span>`}</td>
+    <td class="num">${c.atrMed == null ? `<span class="zero">–</span>` : n(fmt1(c.atrMed), "am", " d")}</td>
+    <td class="num">${c.rot.length ? `<button type="button" class="lk" data-u="${u}" data-d="rot">${c.pctRot}%</button> <span class="note">(${c.rotOk.length}/${c.rot.length})</span>` : `<span class="zero">–</span>`}</td>
+    <td class="num">${n(c.remarc.length, "rem")}</td>
+    <td class="num">${n(c.abertas.length, "ab")}</td>
+    <td class="num">${c.atrasadas.length ? `<button type="button" class="lk" data-u="${u}" data-d="atr" style="color:var(--bad)">${c.atrasadas.length}</button>` : `<span class="zero">0</span>`}</td>
+    <td class="num">${n(c.paradas.length, "par")}</td>
+    <td class="num">${c.execMed == null ? `<span class="zero">–</span>` : c.execMed + " d"}</td>
+    <td class="num"><button type="button" class="btn sm" data-ficha="${u}" title="Ficha do mês para a conversa individual">🗂️ Ficha</button></td></tr>`;
+}
+function listaTarefas(ts, badge, vazio, sub) {
+  if (!ts.length) return `<p class="note">${vazio}</p>`;
+  return `<ul class="lista">${ts.map(t => `<li><a href="/vitalagroenegocios/quadro/?card=${t.id}" target="_blank" rel="noopener">${esc(t.titulo)}</a>${badge(t)}<span class="q">${esc(t.quadro)} · ${esc(donoTxt(t))}${t.prazo ? " · prazo " + br(t.prazo) : ""}${sub ? " · " + sub(t) : ""}</span></li>`).join("")}</ul>`;
+}
+const donoTxt = (t) => t.donos.length > 2 ? "time todo" : t.donos.map(u => S.dados.nome.get(u)).join(", ") || "sem responsável";
+
+/* achados automáticos: 3 a 5 frases com número e consequência */
+function achados(P, T, A, meta) {
+  const out = [];
+  if (T.pctPz != null) {
+    const gap = T.pctPz - meta;
+    out.push(gap >= 0 ? `O time entregou <b>${T.pctPz}%</b> no prazo, acima da meta de ${meta}%.` : `O time entregou <b>${T.pctPz}%</b> no prazo: faltam <b>${-gap} pontos</b> para a meta de ${meta}%. Com ${T.comPz.length} entregas com prazo, isso equivale a <b>${Math.ceil(T.comPz.length * meta / 100) - T.noPz.length}</b> entrega(s) a mais no prazo.`);
+  }
+  if (T.atrasadas.length) {
+    const por = P.map(x => [x.p.nome, x.c.atrasadas.length]).filter(x => x[1]).sort((a, b) => b[1] - a[1]);
+    const [n1, q1] = por[0] || ["", 0];
+    out.push(`Há <b>${T.atrasadas.length}</b> tarefas atrasadas agora${q1 ? `; <b>${esc(n1)}</b> concentra ${q1} (${pct(q1, T.atrasadas.length)}%)` : ""}. Vale uma conversa rápida para replanejar ou reatribuir.`);
+  }
+  const rotRuim = P.filter(x => x.c.rot.length >= 3 && x.c.pctRot < meta).sort((a, b) => a.c.pctRot - b.c.pctRot)[0];
+  if (rotRuim) out.push(`As rotinas de <b>${esc(rotRuim.p.nome)}</b> estão em <b>${rotRuim.c.pctRot}%</b> no prazo (${rotRuim.c.rotOk.length} de ${rotRuim.c.rot.length}). Rotina atrasada costuma indicar prazo irreal ou sobrecarga: confira se a data da repetição faz sentido.`);
+  if (T.remarc.length) {
+    const por = new Map(); for (const { t } of T.remarc) for (const u of t.donos) por.set(u, (por.get(u) || 0) + 1);
+    const top = [...por].sort((a, b) => b[1] - a[1])[0];
+    out.push(`<b>${T.remarc.length}</b> prazo(s) remarcado(s) no mês${top && top[1] > 1 ? `, ${top[1]} em tarefas de <b>${esc(S.dados.nome.get(top[0]))}</b>` : ""}. Remarcar é normal; repetir na mesma tarefa indica que ela precisa ser quebrada em partes menores.`);
+  }
+  if (T.paradas.length) out.push(`<b>${T.paradas.length}</b> tarefa(s) sem movimento há mais de 7 dias. Arquive o que perdeu sentido para o quadro refletir só o que é real.`);
+  const melhor = P.filter(x => x.c.comPz.length >= 3).sort((a, b) => b.c.pctPz - a.c.pctPz || b.c.ent.length - a.c.ent.length)[0];
+  if (melhor && melhor.c.pctPz >= meta) out.push(`Destaque do mês: <b>${esc(melhor.p.nome)}</b>, com ${melhor.c.pctPz}% no prazo em ${melhor.c.comPz.length} entregas. Reconheça.`);
+  if (!out.length) out.push("Ainda não há entregas suficientes neste mês para tirar conclusões.");
+  return out.slice(0, 5);
+}
+
+/* ---------- gráfico semanal (SVG) ---------- */
+function evolucao() {
+  const D = S.dados, hj = hoje(), meta = D.cfg.meta_prazo;
+  const fimSem = segunda(hj), sems = [];
+  for (let i = 9; i >= 0; i--) { const s = somaDias(fimSem, -7 * i); if (somaDias(s, 6) >= D.primeiro) sems.push(s); }
+  const serie = (ts) => sems.map(s => { const c = calc(ts, s, somaDias(s, 6) < hj ? somaDias(s, 6) : hj); return { s, v: c.pctPz, n: c.comPz.length, ent: c.ent.length }; });
+  const time = serie(doTime()), pes = S.evoP ? serie(daPessoa(S.evoP)) : null;
+  const W = 760, H = 240, L = 40, R = 16, Tp = 14, B = 34, iw = W - L - R, ih = H - Tp - B;
+  const x = (i) => L + (sems.length === 1 ? iw / 2 : i * iw / (sems.length - 1)), y = (v) => Tp + ih - v / 100 * ih;
+  const linha = (sr, cor, dash) => { let d = "", on = false; sr.forEach((p, i) => { if (p.v == null) { on = false; return; } d += (on ? "L" : "M") + x(i).toFixed(1) + " " + y(p.v).toFixed(1); on = true; }); return `<path d="${d}" fill="none" stroke="${cor}" stroke-width="2.5" ${dash ? 'stroke-dasharray="6 4"' : ""}/>` + sr.map((p, i) => p.v == null ? "" : `<circle cx="${x(i)}" cy="${y(p.v)}" r="4" fill="${cor}"><title>Semana de ${brC(p.s)}: ${p.v}% no prazo (${p.n} entregas com prazo)</title></circle>`).join(""); };
+  const grade = [0, 25, 50, 75, 100].map(v => `<line x1="${L}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}" stroke="var(--line)"/><text x="${L - 6}" y="${y(v) + 4}" text-anchor="end" font-size="11" fill="var(--muted)">${v}%</text>`).join("");
+  const eixo = sems.map((s, i) => `<text x="${x(i)}" y="${H - 12}" text-anchor="middle" font-size="11" fill="var(--muted)">${brC(s)}</text>`).join("");
+  const metaL = `<line x1="${L}" x2="${W - R}" y1="${y(meta)}" y2="${y(meta)}" stroke="var(--ok)" stroke-dasharray="3 4"/><text x="${W - R}" y="${y(meta) - 5}" text-anchor="end" font-size="11" fill="var(--ok)">meta ${meta}%</text>`;
+  const nomeP = S.evoP ? D.nome.get(S.evoP) : "";
+  $("#evo").innerHTML = `<svg class="graf" viewBox="0 0 ${W} ${H}" role="img" aria-label="Percentual de entregas no prazo por semana">${grade}${metaL}${linha(time, "var(--brand-2)")}${pes ? linha(pes, "var(--serie2)", true) : ""}${eixo}</svg>
+    <div class="leg"><span><i style="background:var(--brand-2)"></i>Time</span>${pes ? `<span><i style="background:var(--serie2)"></i>${esc(nomeP)}</span>` : ""}<span>Entregas por semana (time): ${time.map(p => `${brC(p.s)} <b>${p.ent}</b>`).join(" · ")}</span></div>`;
+}
+
+/* ---------- detalhe (drill-down) ---------- */
+function abrirKpi(k) {
+  const T = S.T, hj = hoje();
+  const mapa = {
+    pz: ["Entregas com prazo no mês", T.comPz], ent: ["Entregas no mês", T.ent], atr: ["Atrasadas agora", T.atrasadas],
+    am: ["Entregas fora do prazo", T.fora], rot: ["Rotinas que venceram no mês", T.rot], rem: ["Prazos remarcados no mês", T.remarc.map(x => x.t)]
+  };
+  const [tit, ts] = mapa[k]; detalhe(tit, [...new Set(ts)]);
+}
+function abrirPessoa(u, d) {
+  const x = S.P.find(y => y.p.user_id === u), c = x.c;
+  const m = { ent: ["Entregas no mês", c.ent], pz: ["Entregas com prazo", c.comPz], am: ["Entregas fora do prazo", c.fora], rot: ["Rotinas que venceram no mês", c.rot], rem: ["Prazos remarcados", c.remarc.map(r => r.t)], ab: ["Em aberto", c.abertas], atr: ["Atrasadas agora", c.atrasadas], par: ["Paradas há mais de 7 dias", c.paradas] }[d];
+  detalhe(m[0] + " · " + x.p.nome, [...new Set(m[1])]);
+}
+function situacao(t) {
+  const hj = hoje();
+  if (t.concl) { if (!t.prazo) return ["Concluída (sem prazo)", ""]; if (!t.valida) return ["Concluída (criada já vencida)", ""]; const d = dif(t.concl, t.prazo); return d <= 0 ? ["No prazo", "ok"] : [`Atrasou ${d} dia${d > 1 ? "s" : ""}`, "ru"]; }
+  if (t.prazo && t.prazo < hj) return [`Atrasada há ${dif(hj, t.prazo)} dia${dif(hj, t.prazo) > 1 ? "s" : ""}`, "ru"];
+  if (dif(hj, t.ultMov) > 7) return [`Parada há ${dif(hj, t.ultMov)} dias`, "am"];
+  return ["Em aberto", ""];
+}
+function detalhe(tit, ts) {
+  ts.sort((a, b) => (a.prazo || "9").localeCompare(b.prazo || "9"));
+  const dl = $("#dlg");
+  const linhas = (f) => ts.filter(t => !f || (t.titulo + " " + t.quadro + " " + donoTxt(t)).toLowerCase().includes(f)).map(t => { const [s, c] = situacao(t); return `<tr><td><a href="/vitalagroenegocios/quadro/?card=${t.id}" target="_blank" rel="noopener">${esc(t.titulo)}</a>${t.rotina ? ' <span class="pill" title="Rotina">🔁</span>' : ""}</td><td>${esc(t.quadro)}</td><td>${esc(donoTxt(t))}</td><td class="num">${br(t.prazo)}</td><td class="num">${br(t.concl)}</td><td class="num">${t.remarc.length || ""}</td><td><span class="pill ${c}">${s}</span></td></tr>`; }).join("");
+  dl.innerHTML = `<div class="dlg"><div class="row" style="justify-content:space-between"><h2>${esc(tit)} <span class="note">(${ts.length})</span></h2><button class="btn sm" id="dX" type="button" aria-label="Fechar">✕</button></div>
+    <div class="row"><input type="search" id="dF" placeholder="Filtrar por tarefa, quadro ou pessoa" style="flex:1;min-width:200px" aria-label="Filtrar"><button class="btn sm" id="dCsv" type="button">⬇️ CSV</button></div>
+    <div class="tablewrap"><table><thead><tr><th>Tarefa</th><th>Quadro</th><th>Responsável</th><th class="num">Prazo</th><th class="num">Concluída</th><th class="num">Remarc.</th><th>Situação</th></tr></thead><tbody id="dB">${linhas("") || `<tr><td colspan="7" class="note">Nenhuma tarefa.</td></tr>`}</tbody></table></div>
+    <p class="note">Clique na tarefa para abri-la no Quadro.</p></div>`;
+  $("#dX").onclick = () => dl.close();
+  $("#dF").oninput = (e) => { $("#dB").innerHTML = linhas(e.target.value.toLowerCase().trim()) || `<tr><td colspan="7" class="note">Nada encontrado.</td></tr>`; };
+  $("#dCsv").onclick = () => csv(`${tit}.csv`, [["Tarefa", "Quadro", "Responsável", "Prazo", "Concluída", "Remarcações", "Situação"], ...ts.map(t => [t.titulo, t.quadro, donoTxt(t), br(t.prazo), br(t.concl), t.remarc.length, situacao(t)[0]])]);
+  dl.showModal();
+}
+
+/* ---------- ficha do mês por pessoa (para a conversa individual) ---------- */
+function ficha(u) {
+  const D = S.dados, x = S.P.find(y => y.p.user_id === u), c = x.c, a = x.a, meta = D.cfg.meta_prazo, hj = hoje();
+  const dp = x.disc, g = dp ? DISC[dp.principal] : null;
+  const prim = x.p.nome.split(" ")[0];
+  const rec = [], cor = [];
+  if (c.pctPz != null && c.pctPz >= meta) rec.push(`${c.pctPz}% das entregas no prazo, acima da meta de ${meta}%`);
+  if (c.ent.length && a.ent.length && c.ent.length > a.ent.length) rec.push(`mais entregas que no mês anterior (${c.ent.length} contra ${a.ent.length})`);
+  if (c.rot.length && c.pctRot >= meta) rec.push(`rotinas em dia (${c.rotOk.length} de ${c.rot.length})`);
+  if (!c.atrasadas.length && c.abertas.length) rec.push("nenhuma tarefa atrasada no momento");
+  if (c.pctPz != null && c.pctPz < meta) cor.push(`entregas no prazo em ${c.pctPz}%, abaixo da meta de ${meta}%`);
+  if (c.atrasadas.length) cor.push(`${c.atrasadas.length} tarefa(s) atrasada(s) agora`);
+  if (c.remarc.length >= 2) cor.push(`${c.remarc.length} prazos remarcados no mês`);
+  if (c.paradas.length) cor.push(`${c.paradas.length} tarefa(s) parada(s) há mais de 7 dias`);
+  const it = (t) => `<tr><td>${esc(t.titulo)}</td><td>${br(t.prazo)}</td><td>${situacao(t)[0]}</td></tr>`;
+  const v = (n, un = "") => n == null ? "–" : fmt1(n) + un;
+  const html = `<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><title>Ficha ${esc(x.p.nome)} · ${nomeMes(S.mes)}</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Poppins:wght@600;700&family=Source+Sans+3:wght@400;600;700&display=swap">
+<style>@page{size:A4;margin:14mm}body{font-family:"Source Sans 3",Arial,sans-serif;color:#18241B;margin:0;font-size:12.5px;line-height:1.45}
+h1,h2{font-family:Poppins,Arial,sans-serif;color:#00582F;margin:0}h1{font-size:20px}h2{font-size:14px;margin:16px 0 6px;border-bottom:2px solid #79C25B;padding-bottom:3px}
+.top{display:flex;align-items:center;gap:14px;border-bottom:3px solid #00582F;padding-bottom:10px;margin-bottom:12px}.top img{height:46px}.sp{flex:1}
+table{border-collapse:collapse;width:100%}th,td{border:1px solid #D3DECD;padding:5px 8px;text-align:left}th{background:#E8EFE4;font-size:11px;text-transform:uppercase}
+.k{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}.k div{border:1px solid #D3DECD;border-radius:8px;padding:8px}.k b{display:block;font-size:18px;font-family:Poppins,Arial}.k span{font-size:11px;color:#57665A}
+ul{margin:4px 0;padding-left:18px}.nota{color:#57665A;font-size:11px}.bt{margin:10px 0}@media print{.bt{display:none}}
+.ass{margin-top:22px;display:grid;grid-template-columns:1fr 1fr;gap:30px}.ass div{border-top:1px solid #18241B;padding-top:4px;text-align:center}</style></head><body>
+<div class="bt"><button onclick="print()" style="padding:8px 14px;font-weight:700">🖨️ Imprimir ou salvar em PDF</button></div>
+<div class="top"><img src="${location.origin}/vitalagroenegocios/logo.png" alt="Vital"><div><h1>Ficha de desempenho · ${esc(x.p.nome)}</h1><div>${esc(S.emp)} · ${nomeMes(S.mes)}${S.mes === hj.slice(0, 7) ? ` (parcial até ${br(hj)})` : ""}</div></div><div class="sp"></div>${LOGOS[S.emp] ? `<img src="${location.origin}${LOGOS[S.emp]}" alt="${esc(S.emp)}">` : ""}</div>
+${hj < D.cfg.inicio ? `<p class="nota"><b>Período de ajuste:</b> a contagem oficial começa em ${br(D.cfg.inicio)}. Use esta ficha para alinhar expectativas, não para avaliação.</p>` : ""}
+<h2>Números do mês</h2>
+<div class="k"><div><span>Entregas no prazo</span><b>${v(c.pctPz, "%")}</b><span>meta ${meta}% · mês anterior ${v(a.pctPz, "%")}</span></div><div><span>Entregas</span><b>${c.ent.length}</b><span>mês anterior ${a.ent.length}</span></div><div><span>Atrasadas agora</span><b>${c.atrasadas.length}</b><span>${c.abertas.length} em aberto</span></div><div><span>Rotinas no prazo</span><b>${v(c.pctRot, "%")}</b><span>${c.rotOk.length} de ${c.rot.length}</span></div></div>
+<p class="nota">Atraso médio: ${v(c.atrMed, " dia(s)")} · prazos remarcados: ${c.remarc.length} · tempo médio entre criar e concluir: ${v(c.execMed, " dia(s)")} · paradas há mais de 7 dias: ${c.paradas.length}</p>
+<h2>Pauta sugerida para a conversa</h2>
+<ul><li><b>Reconhecer:</b> ${rec.length ? rec.join("; ") : "comece pelo esforço e pelas entregas que deram certo"}.</li>
+<li><b>Ajustar:</b> ${cor.length ? cor.join("; ") : "nenhum ponto crítico no mês"}.</li>
+<li><b>Combinar:</b> meta de ${meta}% no prazo para o próximo mês${c.atrasadas.length ? ` e plano para zerar as ${c.atrasadas.length} atrasada(s) com nova data acordada` : ""}. Pergunte o que está atrapalhando e o que ${esc(prim)} precisa da gestão.</li></ul>
+${g ? `<h2>Como conduzir (perfil DISC: ${g.nome})</h2><ul>${g.conversa.map(s => `<li>${esc(s)}</li>`).join("")}</ul><p><b>Atenção:</b> ${esc(g.cuidado)}</p><p class="nota">Perfil ${dp.principal}${dp.secundario ? "/" + dp.secundario : ""} · D ${dp.pct.D}% · I ${dp.pct.I}% · S ${dp.pct.S}% · C ${dp.pct.C}%.</p>` : `<p class="nota">Sem teste DISC registrado para esta pessoa.</p>`}
+${c.atrasadas.length ? `<h2>Atrasadas agora</h2><table><tr><th>Tarefa</th><th>Prazo</th><th>Situação</th></tr>${c.atrasadas.sort((p, q) => p.prazo.localeCompare(q.prazo)).map(it).join("")}</table>` : ""}
+${c.fora.length ? `<h2>Entregues fora do prazo no mês</h2><table><tr><th>Tarefa</th><th>Prazo</th><th>Situação</th></tr>${c.fora.map(it).join("")}</table>` : ""}
+<h2>Compromissos combinados</h2><table><tr><th style="width:55%">O quê</th><th>Até quando</th><th>Apoio da gestão</th></tr><tr><td>&nbsp;</td><td></td><td></td></tr><tr><td>&nbsp;</td><td></td><td></td></tr><tr><td>&nbsp;</td><td></td><td></td></tr></table>
+<p class="nota" style="margin-top:14px">Gerado em ${br(hj)} pelo painel de desempenho do Quadro de tarefas · Vital Agro &amp; Negócios.</p>
+</body></html>`;
+  const w = window.open("", "_blank");
+  if (!w) { toast("Libere a abertura de janelas para ver a ficha."); return; }
+  w.document.open(); w.document.write(html); w.document.close();
+}
+
+/* ---------- meta e CSV ---------- */
+async function salvarMeta() {
+  const v = Math.round(Number($("#inMeta").value));
+  if (!(v >= 1 && v <= 100)) { toast("A meta precisa ficar entre 1 e 100%."); return; }
+  $("#btnMeta").disabled = true;
+  const { error } = await sb.rpc("cq_perf_meta", { p_empresa: S.emp, p_meta: v });
+  $("#btnMeta").disabled = false;
+  if (error) { toast("Não foi possível salvar: " + error.message); return; }
+  S.dados.cfg.meta_prazo = v; toast("Meta salva: " + v + "%."); desenhar();
+}
+function csv(nome, linhas) {
+  const cel = (v) => { if (typeof v === "number") v = String(v).replace(".", ","); v = String(v ?? ""); return /[;"\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; };
+  const txt = "﻿" + linhas.map(l => l.map(cel).join(";")).join("\r\n");
+  const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([txt], { type: "text/csv;charset=utf-8" })); a.download = nome.replace(/[\\/:*?"<>|]/g, "-"); document.body.append(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 500);
+}
+
+window.__perf = { calc, preparar, perfilDisc }; /* usado nos testes */
+iniciar().catch(e => falha("Erro inesperado: " + (e && e.message || e)));
+})();
+</script>
+</body>
+</html>

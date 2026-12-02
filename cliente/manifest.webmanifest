@@ -7,7 +7,7 @@
   "start_url": "/vitalagroenegocios/cliente/",
   "scope": "/vitalagroenegocios/",
   "display": "standalone",
-  "orientation": "portrait",
+  "orientation": "any",
   "background_color": "#FFFFFF",
   "theme_color": "#00582F",
   "icons": [

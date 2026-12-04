@@ -13,6 +13,8 @@ const VDFC = (() => {
     bloqueadas: ["CEF - JP - C/C", "CEF - Saulo - C/C", "CEF - Vitor - C/C"],
     transitorias: ["Acerto", "Relação de Troca"],
     previdencia: ["BRASILPREV", "PREVID"],
+    // contas de aplicação do Connectere que aparecem com outro nome em SALDOS BANCÁRIOS (mesmo dinheiro)
+    apelidos: { "BB 2 - JP C/A": "BB2 JP Previdência", "BB - Saulo - C/A": "BB Saulo Previdência", "Bradesco - JP - C/A": "Bradesco JP Previdência" },
     tol: 1,
   };
 
@@ -302,9 +304,10 @@ const VDFC = (() => {
     }
     // 2 transferências com contas fora da lista
     const fora = new Map();
+    const apelido = (c) => { const k = String(c ?? "").replace(/\t/g, " ").trim(); return CFG.apelidos[k] || k; };
     for (const r of bases.tr) {
-      const m = ym(r[1]); if (!fech.includes(m) || !lista.has(r[9])) continue;
-      const outra = r[7] === "Debito" ? r[4] : r[5];
+      const m = ym(r[1]); if (!fech.includes(m) || !lista.has(apelido(r[9]))) continue;
+      const outra = apelido(r[7] === "Debito" ? r[4] : r[5]);
       if (lista.has(outra)) continue;
       const ef = r[7] === "Debito" ? num(r[6]) : -num(r[6]);
       const k = m + "|" + outra; const o = fora.get(k) || { m, outra, v: 0, det: [] };

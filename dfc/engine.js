@@ -304,7 +304,7 @@ const VDFC = (() => {
     }
     // 2 transferências com contas fora da lista
     const fora = new Map();
-    const apelido = (c) => { const k = String(c ?? "").replace(/\t/g, " ").trim(); return CFG.apelidos[k] || k; };
+    const apelido = (c) => { const k = String(c ?? "").replace(/\t/g, " ").trim(); return lista.has(k) ? k : (CFG.apelidos[k] || k); };
     for (const r of bases.tr) {
       const m = ym(r[1]); if (!fech.includes(m) || !lista.has(apelido(r[9]))) continue;
       const outra = apelido(r[7] === "Debito" ? r[4] : r[5]);

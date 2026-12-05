@@ -1384,7 +1384,7 @@ async function carregarComs(id) {
   el.scrollTop = el.scrollHeight;
 }
 const NTXT = { mencao: "mencionou você em", comentou: "comentou em", moveu: "moveu", concluiu: "concluiu", editou: "alterou", criou: "criou", anexou: "anexou um arquivo em", "apagou anexo": "apagou um anexo de", arquivou: "arquivou" };
-function textoNotif(n) { return `<b>${esc(n.autor_nome || "Alguém")}</b> ${esc(NTXT[n.tipo] || n.tipo)} <b>“${esc(n.titulo || "tarefa")}”</b>`; }
+function textoNotif(n) { if (n.tipo === "novidade") return `🆕 <b>${esc(n.titulo || "Novidade no app")}</b>`; return `<b>${esc(n.autor_nome || "Alguém")}</b> ${esc(NTXT[n.tipo] || n.tipo)} <b>“${esc(n.titulo || "tarefa")}”</b>`; }
 function quando(iso) { const m = Math.round((Date.now() - new Date(iso)) / 60000); return m < 1 ? "agora" : m < 60 ? `há ${m} min` : m < 1440 ? `há ${Math.round(m / 60)} h` : dataHora(iso); }
 async function iniciarNotif() {
   const b = $("#sino"); if (!b) return; b.hidden = false;
@@ -1394,7 +1394,7 @@ async function iniciarNotif() {
   document.addEventListener("keydown", (e) => { if (e.key === "Escape") fecharNotif(); });
   if (sb.channel) sb.channel("cq-notif-" + S.user.id).on("postgres_changes", { event: "INSERT", schema: "public", table: "cq_notificacoes", filter: `user_id=eq.${S.user.id}` }, (p) => {
     const n = p.new || {}; contarNotif();
-    const txt = (n.autor_nome || "Alguém") + " " + (NTXT[n.tipo] || n.tipo) + " “" + (n.titulo || "tarefa") + "”";
+    const txt = n.tipo === "novidade" ? "🆕 " + (n.titulo || "Novidade no app") : (n.autor_nome || "Alguém") + " " + (NTXT[n.tipo] || n.tipo) + " “" + (n.titulo || "tarefa") + "”";
     toast("🔔 " + txt);
     try { if (document.hidden && "Notification" in window && Notification.permission === "granted") { const no = new Notification("Quadro de tarefas · Vital", { body: txt + (n.texto ? "\n" + n.texto : ""), tag: "cq-" + n.id }); no.onclick = () => { window.focus(); irParaNotif(n); no.close(); }; } } catch {}
     if (!$("#painelN")?.hidden) abrirNotif();
@@ -1423,6 +1423,7 @@ async function abrirNotif() {
 }
 async function irParaNotif(n) {
   if (!n.lida) { await sb.from("cq_notificacoes").update({ lida: true }).eq("id", n.id); contarNotif(); }
+  if (n.link && /^https:\/\/dabarstudio\.github\.io\//.test(n.link)) { location.href = n.link; return; }
   if (!n.cartao) return;
   if (!S.cards.some(x => x.id === n.cartao)) {
     const sel = $("#selQ");

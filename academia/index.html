@@ -315,6 +315,7 @@ dialog::backdrop{background:rgba(10,20,14,.55)}
 .dlg-b{padding:18px;overflow:auto}
 .texto{white-space:pre-wrap;max-width:72ch;line-height:1.65}
 @media (prefers-reduced-motion:reduce){.tempo i{transition:none}}
+body.aluno [data-tab="cadastrar"],body.aluno #tEdit,body.aluno #tMod,body.aluno #tMod2,body.aluno [data-add-mat]{display:none!important}
 </style>
 <script src="/vitalagroenegocios/config.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.117.2/dist/umd/supabase.js"></script>
@@ -370,14 +371,14 @@ const S = { user:null, perfil:null, socio:false, trilhas:[], modulos:[], materia
 const ABAS = [["inicio","🏠 Início"],["mapas","🗺️ Mapas"],["estudar","🎮 Estudar"],["tecnicas","💡 Como estudar"],["cadastrar","➕ Cadastrar"]];
 let cur = "login";
 function renderTabs(){
-  const h = S.user ? ABAS.map(([k,l])=>`<button class="tab" role="tab" data-tab="${k}" aria-selected="${cur===k||(cur==="trilha"&&k==="inicio")}">${l}</button>`).join("") + `<button class="tab" data-sair="1">🚪 Sair</button>` : "";
+  const h = S.user ? ABAS.filter(([k])=>!(S.aluno&&k==="cadastrar")).map(([k,l])=>`<button class="tab" role="tab" data-tab="${k}" aria-selected="${cur===k||(cur==="trilha"&&k==="inicio")}">${l}</button>`).join("") + `<button class="tab" data-sair="1">🚪 Sair</button>` : "";
   $("#tabsTop").innerHTML = h.replace('<button class="tab" data-sair','<a class="tab" href="/vitalagroenegocios/cliente/" title="Voltar à Área Vital">↩️ Área Vital</a><button class="tab" data-sair'); $("#tabsBottom").innerHTML = h;
 }
 function go(k, arg){
   if (!S.user) k = "login";
   cur = k; renderTabs();
   document.querySelectorAll(".view").forEach(v => v.hidden = v.id !== "v-"+k);
-  ({login:renderLogin, inicio:renderInicio, trilha:()=>renderTrilha(arg), mapas:renderMapas, estudar:()=>renderEstudar(arg), tecnicas:renderTecnicas, cadastrar:()=>renderCadastrar(arg)})[k]?.();
+  ({login:renderLogin, inicio:renderInicio, trilha:()=>renderTrilha(arg), mapas:renderMapas, estudar:()=>renderEstudar(arg), tecnicas:renderTecnicas, cadastrar:()=>S.aluno?go("inicio"):renderCadastrar(arg)})[k]?.();
   try{ history.replaceState(null,"", k==="trilha" ? "#trilha-"+arg : "#"+k); }catch{}
   window.scrollTo({top:0});
 }
@@ -407,7 +408,7 @@ function renderLogin(){
     return;
   }
   el.innerHTML = `<div style="text-align:center"><img src="/vitalagroenegocios/logo.png" alt="" style="width:72px"><div class="eyebrow" style="margin-top:8px">Área da equipe</div><h2>Entrar na Academia Vital</h2>
-      <p class="muted" style="margin-top:6px">Para sócios e colaboradores da Vital.</p></div>
+      <p class="muted" style="margin-top:6px">Para a equipe Vital e clientes com trilhas liberadas.</p></div>
     <form id="fLogin" class="stack" novalidate>
       <div class="field"><label for="lLogin">Login ou e-mail</label><input id="lLogin" autocomplete="username" autocapitalize="none" spellcheck="false"></div>
       <div class="field"><label for="lSenha">Senha</label><input id="lSenha" type="password" autocomplete="current-password"></div>
@@ -427,15 +428,17 @@ function renderLogin(){
 }
 async function entrar(user){
   const {data:perfil} = await sb.from("perfis").select("papel, nome, email, socio").eq("user_id", user.id).maybeSingle();
+  let aluno = false;
   if (!perfil || !["admin","equipe"].includes(perfil.papel)) {
-    if (perfil && perfil.papel==="cliente") { location.href="/vitalagroenegocios/cliente/"; return; }
-    await sb.auth.signOut(); S.user=null; toast("A Academia é só para a equipe Vital."); go("login"); return;
+    if (perfil && ["cliente","gestor"].includes(perfil.papel)) { const {data:ok} = await sb.rpc("aca_e_aluno"); if (ok) aluno = true; else { location.href="/vitalagroenegocios/cliente/"; return; } }
+    else { await sb.auth.signOut(); S.user=null; toast("A Academia é só para a equipe Vital."); go("login"); return; }
   }
-  S.user = user; S.perfil = perfil; S.socio = perfil.papel==="admin" || !!perfil.socio;
+  S.user = user; S.perfil = perfil; S.aluno = aluno; S.socio = !aluno && (perfil.papel==="admin" || !!perfil.socio);
+  document.body.classList.toggle("aluno", aluno);
   await carregar();
   const h = location.hash.slice(1);
   if (h.startsWith("trilha-") && S.trilhas.some(t=>t.id===h.slice(7))) go("trilha", h.slice(7));
-  else go(["mapas","estudar","tecnicas","cadastrar"].includes(h) ? h : "inicio");
+  else go(["mapas","estudar","tecnicas"].concat(S.aluno?[]:["cadastrar"]).includes(h) ? h : "inicio");
 }
 async function sair(){ await sb.auth.signOut().catch(()=>{}); S.user=null; go("login"); }
 

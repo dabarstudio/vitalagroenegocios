@@ -1424,7 +1424,9 @@ function secDFC(D){
   const bk=bancosVer(D);
   h+=`<div class="card"><h3 class="pnt">Saldo final por conta (extratos)</h3><p class="note">Toque numa conta para ver entradas e saídas do extrato.</p>
     <div class="tw"><table class="dre"><thead><tr><th>Conta</th>${cols.map(c=>`<th>${c}</th>`).join("")}</tr></thead><tbody>
-    ${bk.map((b,bi)=>`<tr data-banco="${bi}" class="clk"><td>${esc(b.n)}</td>${idx.map(i=>`<td class="qk ${b.m[i][3]<0?"neg":""}" data-cp="${creg(b.n+" · "+mesC(D.meses[i]),[["Saldo inicial",b.m[i][0]],["Entradas",b.m[i][1]],["Saídas",b.m[i][2]]],"Extrato da conta no mês. Total = saldo final.")}">${fN(b.m[i][3])}</td>`).join("")}</tr>`).join("")}</tbody></table></div><div id="concDet"></div></div>`;
+    ${bk.map((b,bi)=>`<tr data-banco="${bi}" class="clk"><td>${esc(b.n)}</td>${idx.map(i=>`<td class="qk ${b.m[i][3]<0?"neg":""}" data-cp="${creg(b.n+" · "+mesC(D.meses[i]),[["Saldo inicial",b.m[i][0]],["Entradas",b.m[i][1]],["Saídas",b.m[i][2]]],"Extrato da conta no mês. Total = saldo final.")}">${fN(b.m[i][3])}</td>`).join("")}</tr>`).join("")}${(()=>{ const grp=[["Total Life",x=>/Life/i.test(x.n)],["Total Health",x=>/Health/i.test(x.n)]].map(([n,f])=>[n,bk.filter(f)]).filter(g=>g[1].length&&g[1].length<bk.length);
+      const lin=(n,arr,cls)=>`<tr class="${cls}"><td>${esc(n)}</td>${idx.map(i=>{ const t=arr.reduce((s,x)=>s+(+x.m[i][3]||0),0); return `<td class="qk ${t<0?"neg":""}" data-cp="${creg(n+" · "+mesC(D.meses[i]),arr.map(x=>[x.n,+x.m[i][3]||0]),"Soma dos saldos finais das contas no mês.")}">${fN(t)}</td>`; }).join("")}</tr>`;
+      return (grp.length>1?grp.map(([n,a])=>lin(n,a,"dsub")).join(""):"")+lin("Total geral",bk,"dt"); })()}</tbody></table></div><div id="concDet"></div></div>`;
   return h;
 }
 function detBanco(D, bi){

@@ -1639,18 +1639,46 @@ function secAB(D){
 function abAbrir(q){ const Q=AB_Q[q]; if(!Q) return;
   let d=document.getElementById("abDlg"); if(!d){ d=document.createElement("dialog"); d.id="abDlg"; d.className="lcdlg"; document.body.appendChild(d); }
   d.onclick=e=>{ if(e.target===d||e.target.closest("[data-lcx]")) d.close(); };
-  const rows=[...Q.rows].sort((a,b)=>a.venc<b.venc?-1:a.venc>b.venc?1:b.v-a.v), tot=rows.reduce((s,r)=>s+(r.tp==="P"?-r.v:r.v),0), mix=new Set(rows.map(r=>r.tp)).size>1, dt=s=>s?s.split("-").reverse().join("/"):"–";
-  const lst=f=>rows.filter(r=>!f||(r.ent+" "+r.desc+" "+r.cat+" "+r.cc+" "+r.nf).toLowerCase().includes(f));
-  const draw=(f)=>{ const L=lst(f), t2=L.reduce((s,r)=>s+(r.tp==="P"&&mix?-r.v:r.v),0);
+  const dt=s=>s?s.split("-").reverse().join("/"):"–", base=abBase(S.ab[P.emp]), temP=Q.rows.some(r=>r.tp==="P"), temR=Q.rows.some(r=>r.tp==="R");
+  const st={f:"",tp:temP&&temR?"T":(temP?"P":"R"),ord:"venc"};
+  const ORD={venc:["Vencimento (mais antigo)",(a,b)=>a.venc<b.venc?-1:a.venc>b.venc?1:b.v-a.v],vd:["Valor (maior primeiro)",(a,b)=>b.v-a.v],va:["Valor (menor primeiro)",(a,b)=>a.v-b.v],ent:["Cliente/fornecedor (A–Z)",(a,b)=>a.ent.localeCompare(b.ent,"pt")||b.v-a.v]};
+  const lst=()=>Q.rows.filter(r=>(st.tp==="T"||r.tp===st.tp)&&(!st.f||(r.ent+" "+r.desc+" "+r.cat+" "+r.cc+" "+r.nf+" "+r.cod).toLowerCase().includes(st.f))).sort(ORD[st.ord][1]);
+  const tot=L=>L.reduce((s,r)=>s+(st.tp==="T"&&r.tp==="P"?-r.v:r.v),0);
+  const tpNome={T:"CPG + CRC",P:"Contas a pagar (CPG)",R:"Contas a receber (CRC)"};
+  const draw=()=>{ const L=lst(), ven=L.filter(r=>r.venc<base);
     return `<div class="lch"><div><div class="eyebrow">GestãoClick · títulos em aberto</div><h3 style="margin:2px 0 0">${esc(Q.tit)}</h3></div><button type="button" class="btn sm ghost" data-lcx>Fechar</button></div>
-    <p class="note" style="margin:0 0 8px">${L.length} título${L.length===1?"":"s"} · ${mix?"receber − pagar":"total"} <b>${fRc(t2)}</b>${Q.rows.length?"":" · saldo final de cada conta na aba DFC"}</p>
-    <input type="search" class="inp" data-abf placeholder="Filtrar por cliente, fornecedor, descrição, categoria…" value="${esc(f||"")}" style="width:100%;margin:0 0 8px">
-    ${L.slice(0,300).map(r=>`<div class="lci"><div class="lcl"><b>${dt(r.venc)}</b><span class="${r.tp==="P"?"neg":""}">${r.tp==="P"?"Pagar ":"Receber "}${fRc(r.v)}</span></div><div class="lcd">${esc(r.ent)} · ${esc(r.desc)}${r.parc?" ("+esc(r.parc)+")":""}</div><div class="lcd note">${esc(r.emp)} · ${esc(r.cat)}${r.cc?" · "+esc(r.cc):""}${r.conta?" · "+esc(r.conta):""}${r.forma?" · "+esc(r.forma):""} · cód. ${esc(r.cod)}${r.nf?" · NF "+esc(r.nf):""}${r.venc<abBase(S.ab[P.emp])?` · <b class="neg">vencido</b>`:""}</div></div>`).join("")}${L.length>300?`<p class="note">+ ${L.length-300} títulos (todos no CSV).</p>`:""}
-    <div class="row" style="justify-content:flex-end;margin-top:10px"><button type="button" class="btn sm ghost" data-abcsv>Baixar (CSV)</button></div>`; };
-  const bind=f=>{ d.innerHTML=draw(f); const i=d.querySelector("[data-abf]"); i.oninput=()=>{ const p=i.selectionStart; bind(i.value.toLowerCase()); const j=d.querySelector("[data-abf]"); j.focus(); j.setSelectionRange(p,p); };
-    d.querySelector("[data-abcsv]").onclick=()=>{ const n=v=>(+v||0).toFixed(2).replace(".",","); const L2=[["Empresa","Tipo","Vencimento","Emissão","Cliente/Fornecedor","Descrição","Parcela","Categoria","Centro de custo","Conta","Forma","Código","NF","Valor"],...lst(f).map(r=>[r.emp,r.tp==="P"?"A pagar":"A receber",dt(r.venc),dt(r.emis),r.ent,r.desc,r.parc,r.cat,r.cc,r.conta,r.forma,r.cod,r.nf,n(r.v)])];
-      const csv="﻿"+L2.map(r=>r.map(v=>`"${String(v??"").replace(/"/g,'""')}"`).join(";")).join("\r\n"); const a=document.createElement("a"); a.href=URL.createObjectURL(new Blob([csv],{type:"text/csv"})); a.download=Q.tit.replace(/[\\/:*?"<>|]/g,"-")+".csv"; a.click(); setTimeout(()=>URL.revokeObjectURL(a.href),2000); }; };
-  bind(""); if(!d.open) d.showModal(); }
+    <div class="row" style="gap:8px;flex-wrap:wrap;margin:0 0 8px;align-items:center">
+      ${temP&&temR?`<div class="qvt" role="group" aria-label="Tipo">${["T","P","R"].map(k=>`<button type="button" data-abtp="${k}" aria-pressed="${st.tp===k}">${k==="T"?"Todos":k==="P"?"CPG · a pagar":"CRC · a receber"}</button>`).join("")}</div>`:`<span class="selo">${esc(tpNome[st.tp])}</span>`}
+      <label class="note" style="display:flex;gap:6px;align-items:center">Ordenar <select data-abord>${Object.entries(ORD).map(([k,v])=>`<option value="${k}" ${st.ord===k?"selected":""}>${v[0]}</option>`).join("")}</select></label></div>
+    <input type="search" class="inp" data-abf placeholder="Filtrar por cliente, fornecedor, descrição, categoria, código…" value="${esc(st.f)}" style="width:100%;margin:0 0 8px">
+    <p class="note" style="margin:0 0 8px">${L.length} título${L.length===1?"":"s"} · ${st.tp==="T"?"receber − pagar":"total"} <b>${fRc(tot(L))}</b>${ven.length?` · vencidos: ${ven.length} (${fRc(tot(ven))})`:""}</p>
+    <div data-ablist>${L.slice(0,300).map(r=>`<div class="lci"><div class="lcl"><b>${dt(r.venc)}</b><span class="${r.tp==="P"?"neg":""}">${r.tp==="P"?"Pagar ":"Receber "}${fRc(r.v)}</span></div><div class="lcd">${esc(r.ent)} · ${esc(r.desc)}${r.parc?" ("+esc(r.parc)+")":""}</div><div class="lcd note">${esc(r.emp)} · ${esc(r.cat)}${r.cc?" · "+esc(r.cc):""}${r.conta?" · "+esc(r.conta):""}${r.forma?" · "+esc(r.forma):""} · cód. ${esc(r.cod)}${r.nf?" · NF "+esc(r.nf):""}${r.venc<base?` · <b class="neg">vencido</b>`:""}</div></div>`).join("")}${L.length>300?`<p class="note">+ ${L.length-300} títulos (todos no CSV e no PDF).</p>`:""}</div>
+    <div class="row" style="justify-content:flex-end;gap:8px;margin-top:10px"><button type="button" class="btn sm ghost" data-abpdf>Baixar PDF</button><button type="button" class="btn sm ghost" data-abcsv>Baixar (CSV)</button></div>`; };
+  const f2=v=>(v<0?"−":"")+Math.abs(v).toLocaleString("pt-BR",{minimumFractionDigits:2,maximumFractionDigits:2});
+  const pdf=()=>{ const L=lst(), logo=new URL("../logo.png", location.href).href, w=window.open("","_blank"); if(!w) return toast("Permita a abertura de janelas para gerar o PDF.");
+    const sub=tpNome[st.tp]+" · ordenado por "+ORD[st.ord][0].toLowerCase()+(st.f?" · filtro \""+st.f+"\"":"");
+    w.document.write(`<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><title>${esc(Q.tit)} · ${esc(P.emp||"")}</title><style>
+      @page{size:A4 landscape;margin:12mm} *{box-sizing:border-box} body{font-family:Arial,Helvetica,sans-serif;color:#1d2b1f;font-size:10px;margin:0}
+      header{display:flex;align-items:center;gap:14px;border-bottom:3px solid #2f7d32;padding-bottom:8px;margin-bottom:10px} header img{height:48px} header>div{flex:1} header img.cli{height:56px;max-width:150px;object-fit:contain}
+      header b{font-size:13px;color:#1f5f24} h3{font-size:14px;margin:0 0 2px;color:#1f5f24} .note{color:#555;margin:2px 0}
+      table{width:100%;border-collapse:collapse} th{background:#eef5ee;color:#1f5f24;text-align:left;padding:4px;border-bottom:1px solid #cfd8cf} td{padding:3px 4px;border-bottom:1px dotted #dfe5df;vertical-align:top} td.v{text-align:right;white-space:nowrap} .neg{color:#b3261e} tr{break-inside:avoid} tfoot td{font-weight:bold;border-top:2px solid #2f7d32}
+      footer{margin-top:12px;color:#777;font-size:9px;border-top:1px solid #ddd;padding-top:6px}</style></head><body>
+      <header><img src="${logo}" alt="Vital Agro & Negócios"><div><b>Vital Agro &amp; Negócios</b><div class="note">${esc(P.emp||"")} · títulos em aberto no GestãoClick (posição de ${dt(base)})</div></div>${(()=>{ try{ const m=marcaDe(P.emp); return m?`<img class="cli" src="${m}" alt="Logo ${esc(P.emp)}">`:""; }catch(e){ return ""; } })()}</header>
+      <h3>${esc(Q.tit)}</h3><p class="note">${esc(sub)} · ${L.length} títulos</p>
+      <table><thead><tr><th>Vencimento</th><th>Tipo</th><th>Empresa</th><th>Cliente/fornecedor</th><th>Descrição</th><th>Categoria</th><th>Centro de custo</th><th>Conta · forma</th><th>Cód.</th><th>Situação</th><th class="v">Valor (R$)</th></tr></thead><tbody>
+      ${L.map(r=>`<tr><td>${dt(r.venc)}</td><td>${r.tp==="P"?"CPG":"CRC"}</td><td>${esc(r.emp)}</td><td>${esc(r.ent)}</td><td>${esc(r.desc)}${r.parc?" ("+esc(r.parc)+")":""}</td><td>${esc(r.cat)}</td><td>${esc(r.cc)}</td><td>${esc(r.conta)}${r.forma?" · "+esc(r.forma):""}</td><td>${esc(r.cod)}</td><td>${r.venc<base?'<span class="neg">vencido</span>':"a vencer"}</td><td class="v ${r.tp==="P"?"neg":""}">${f2(r.tp==="P"&&st.tp==="T"?-r.v:r.v)}</td></tr>`).join("")}</tbody>
+      <tfoot><tr><td colspan="10">Total ${st.tp==="T"?"(receber − pagar)":""}</td><td class="v">${f2(tot(L))}</td></tr></tfoot></table>
+      <footer>Gerado em ${new Date().toLocaleString("pt-BR")} pelo portal Vital Agro &amp; Negócios</footer>
+      <script>window.onload=()=>setTimeout(()=>window.print(),300)<\/script></body></html>`);
+    w.document.close(); try{ reg("pdf_abertos", P.emp||"").catch(()=>{}); }catch(e){} };
+  const csv=()=>{ const n=v=>(+v||0).toFixed(2).replace(".",","); const L2=[["Empresa","Tipo","Vencimento","Emissão","Cliente/Fornecedor","Descrição","Parcela","Categoria","Centro de custo","Conta","Forma","Código","NF","Situação","Valor"],...lst().map(r=>[r.emp,r.tp==="P"?"CPG (a pagar)":"CRC (a receber)",dt(r.venc),dt(r.emis),r.ent,r.desc,r.parc,r.cat,r.cc,r.conta,r.forma,r.cod,r.nf,r.venc<base?"vencido":"a vencer",n(r.v)])];
+    const s="﻿"+L2.map(r=>r.map(v=>`"${String(v??"").replace(/"/g,'""')}"`).join(";")).join("\r\n"); const a=document.createElement("a"); a.href=URL.createObjectURL(new Blob([s],{type:"text/csv"})); a.download=Q.tit.replace(/[\\/:*?"<>|]/g,"-")+".csv"; a.click(); setTimeout(()=>URL.revokeObjectURL(a.href),2000); };
+  const bind=(foco)=>{ d.innerHTML=draw(); const i=d.querySelector("[data-abf]");
+    i.oninput=()=>{ const p=i.selectionStart; st.f=i.value.toLowerCase(); bind(true); const j=d.querySelector("[data-abf]"); j.focus(); j.setSelectionRange(p,p); };
+    d.querySelectorAll("[data-abtp]").forEach(b=>b.onclick=()=>{ st.tp=b.dataset.abtp; bind(); });
+    const o=d.querySelector("[data-abord]"); o.onchange=()=>{ st.ord=o.value; bind(); };
+    d.querySelector("[data-abcsv]").onclick=csv; d.querySelector("[data-abpdf]").onclick=pdf; };
+  bind(); if(!d.open) d.showModal(); }
 
 /* ===== centros de custo: direto + rateio, viaturas como subcentros, roscas, qualitativo de cada número ===== */
 const PAL=["#00582F","#2E8B57","#79C25B","#B26A00","#1F6FB2","#7A4EA3","#C2410C","#0E7490","#9CA3AF","#A16207","#BE185D","#4D7C0F"];

@@ -1126,7 +1126,7 @@ const frotaPlF=(D,f)=>D.ccs[f[3]]==="Frota (ambulâncias)"&&!FROTA_EXCL.has(D.ca
 const frotaSemF=(D,f)=>VEH_C.has(D.cats[f[2]].n)&&D.ccs[f[3]]!=="Frota (ambulâncias)";
 const FROTA_REC=["Remoção Particular","Home Care/Operador de Saúde","Área Protegida","Plano Ambulância","Aluguel de Veículos"];
 const FROTA_NOTA="Viaturas = gasto de veículo identificado por placa/VTR (manutenção de veículos, combustível, IPVA/licenciamento e o que foi lançado no centro de custo de uma viatura; a placa é normalizada: VTR 15-REP9D16, Vtr 15, VTR15, SPRINTER BVD-5J04, HES-7290 → mesma viatura). Sem placa (combustível quase todo Rede Quality, manutenção e IPVA sem viatura) é PRÉVIA: não vai para as viaturas; aguarda o relatório da Rede Quality por placa / identificação de veículos não-ambulância. Fora da frota: manutenção de equipamentos, táxi/Uber e pedágios/estacionamento. Financiamento das viaturas é dívida (fica no fluxo de caixa), não custo.";
-const EMO=[[/^Resultado geral/,"📊"],[/4 hospitais|^Hospital|Maternidade/,"🏥"],[/Ceasa/,"🥬"],[/Gastos por ambulância/,"🚑🔧"],[/Ambulâncias|^Remoção$|remoção particular/i,"🚑"],[/manutenção/i,"🔧"],[/combustível/i,"⛽"],[/farmácia|Medicamentos/,"💊"],[/trabalhistas pagos|Processos/,"⚖️"],[/Juros|financeiros/,"🏦"],[/Empréstimos/,"💳"],[/Encargos trabalhistas/,"👷"],[/Impostos/,"🧾"],[/Parcelamentos/,"📅"],[/demissões/i,"📤"],[/Comissões|Adm\/COE/,"👥"],[/Área protegida/i,"🛡️"],[/eletiva|home care/i,"🏠"],[/nosso plano/i,"📋"],[/postos fixos/i,"📍"],[/treinamentos/i,"🎓"],[/Estádio/,"🏟️"],[/eventos/i,"🎪"],[/^Administrativo/,"🏢"],[/Centros de custo|Resultado por centro/,"🎯"],[/Para onde vai/,"🍩"],[/Viaturas/,"🚑"],[/Critérios/,"📐"]];
+const EMO=[[/^Resultado geral/,"📊"],[/4 hospitais|^Hospital|Maternidade/,"🏥"],[/Ceasa/,"🥬"],[/Gastos por ambulância/,"🚑🔧"],[/Ambulâncias|^Remoção$|remoção particular/i,"🚑"],[/manutenção/i,"🔧"],[/combustível/i,"⛽"],[/farmácia|Medicamentos/,"💊"],[/trabalhistas pagos|Processos/,"⚖️"],[/Juros|financeiros/,"🏦"],[/Empréstimos/,"💳"],[/Encargos trabalhistas/,"👷"],[/Impostos/,"🧾"],[/Parcelamentos/,"📅"],[/demissões/i,"📤"],[/Comissões|Adm\/COE/,"👥"],[/Área protegida/i,"🛡️"],[/eletiva|home care/i,"🏠"],[/nosso plano/i,"📋"],[/postos fixos/i,"📍"],[/treinamentos/i,"🎓"],[/Estádio/,"🏟️"],[/eventos/i,"🎪"],[/^Administrativo/,"🏢"],[/Centros de custo|Resultado por centro/,"🎯"],[/Para onde vai/,"🍩"],[/Viaturas/,"🚑"],[/pagar e receber/i,"💸"],[/Critérios/,"📐"]];
 const emo=t=>{ const e=EMO.find(([r])=>r.test(t)); return e?e[1]+" ":""; };
 /* --- análises pedidas pela Silvana --- */
 const AN = [
@@ -1194,6 +1194,7 @@ function renderPainel(){
   const emps=(S.paineis||[]).map(p=>p.empresa);
   if (D.tipo==="matriz") { renderMatriz(el, D, emps); banP27(el); return; }
   const secs=[["resumo","Resumo"],["dre","DRE"],["dfc","DFC e conciliação"],["bp","Balanço (BP)"],["lanc","Lançamentos"],["an","Análises"],["pend","Pendências"]]; if (D.cc) secs.splice(6,0,["cc","Centros de custo"]); else if (P.sec==="cc") P.sec="resumo";
+  if (S.ab && S.ab[P.emp]) secs.splice(secs.findIndex(x=>x[0]==="pend"),0,["ab","A pagar e receber"]); else if (P.sec==="ab" && S.ab && S.ab[P.emp]===false) P.sec="resumo"; if (!(S.ab && P.emp in S.ab)) carregarAB().then(()=>{ if (S.ab[P.emp]) renderPainel(); }).catch(()=>{});
   if (temAbaTarefas()) secs.push(["tar","Tarefas"]); else if (P.sec==="tar") P.sec="resumo";
   if (window.FT_TEM && window.FT_TEM(P.emp)) secs.push(["ft","Fichas e preços"]); else if (P.sec==="ft") P.sec="resumo";
   el.innerHTML = `<div class="pnh"><div>${marcaDe(P.emp)?"":marcaPainel(P.emp)}
@@ -1212,7 +1213,7 @@ function renderPainel(){
   corpo(); banP27(el);
 }
 function banP27(el){ if (!S.p27 || S.papel==="admin" || S.papel==="equipe" || !el) return; const d=document.createElement("div"); d.className="pnbanner"; d.innerHTML=`<div><b>📅 Seu Planejamento 2027</b><div class="note" style="margin:0">Projeção de faturamento mês a mês com base no seu histórico, sazonalidade, tendências e campanhas para reforçar o caixa.</div></div><a class="btn primary sm" href="/vitalagroenegocios/planejamento/">Abrir</a>`; el.prepend(d); }
-function corpo(){ QB.length=0; CMP.length=0; const D=pac(), b=$("#pnBody"); if (P.sec==="tar") { tarCorpo(b); return; } if (P.sec==="ft") { window.renderFT && window.renderFT(b, P.emp); return; } b.innerHTML=({resumo:secResumo, dre:secDRE, dfc:secDFC, bp:secBP, lanc:secLanc, an:secAN, cc:secCC, pend:secPend})[P.sec](D); ligar(D);
+function corpo(){ QB.length=0; CMP.length=0; const D=pac(), b=$("#pnBody"); if (P.sec==="tar") { tarCorpo(b); return; } if (P.sec==="ft") { window.renderFT && window.renderFT(b, P.emp); return; } b.innerHTML=({resumo:secResumo, dre:secDRE, dfc:secDFC, bp:secBP, lanc:secLanc, an:secAN, cc:secCC, ab:secAB, pend:secPend})[P.sec](D); ligar(D);
   if (P.sec==="bp" && !(S.pnBens && P.emp in S.pnBens)) carregarBens().then(corpo);
   if (P.sec==="cc" && D && D.cc && !(S.ccL && P.emp in S.ccL)) carregarCC();
   if ((P.sec==="lanc"||precisaLanc()) && !(S.lanc && P.emp in S.lanc)) carregarLanc().then(corpo); }
@@ -1574,6 +1575,68 @@ function resumoAN(D,a,idx){
 function s2(D,a){ const S2=serieAN(D,a); const arr=S2.s||(S2.r&&S2.r.map((v,i)=>v+S2.d[i])); if(!arr) return ""; const idx=idxPer(D), v=idx.map(i=>arr[i]); const mx=Math.max(...v.map(Math.abs),1);
   return `<svg class="spk" viewBox="0 0 120 28" aria-hidden="true">${v.map((x,i)=>`<rect x="${i*(120/v.length)+1}" y="${x>=0?14-x/mx*13:14}" width="${120/v.length-2}" height="${Math.max(1,Math.abs(x)/mx*13)}" rx="1.5" style="fill:${a.tipo==="desp"?COR.desp:x>=0?COR.rec:COR.desp}"/>`).join("")}</svg>`; }
 
+
+/* ===== A pagar e a receber (títulos em aberto do GestãoClick) ===== */
+async function carregarAB(){ S.ab=S.ab||{}; if (P.emp in S.ab) return; S.ab[P.emp]=null;
+  const r=await sb.from("ent_paineis").select("dados,atualizado_em").eq("empresa",P.emp).eq("chave","abertos").maybeSingle();
+  S.ab[P.emp]=(r.data&&r.data.dados&&r.data.dados.rows&&r.data.dados.rows.length)?{...r.data.dados,at:r.data.atualizado_em}:false; }
+const abV=s=>+String(s||0).replace(/\./g,"").replace(",",".")||0;
+const abD=s=>{ const p=String(s||"").split("/"); return p.length===3?p[2]+"-"+p[1]+"-"+p[0]:""; };
+function abRows(){ const A=S.ab&&S.ab[P.emp]; if(!A) return [];
+  return A.rows.filter(r=>P.ver==="c"||(P.ver==="h"?r[0]==="H":r[0]==="L")).map(r=>({emp:r[0]==="H"?"Health":"Life",tp:r[1],id:r[2],cod:r[3],desc:r[4],ent:r[5]||"(sem entidade)",cat:r[6]||"(sem categoria)",cc:r[7]||"",conta:r[8]||"",forma:r[9]||"",venc:abD(r[10]),emis:abD(r[11]),v:abV(r[12]),parc:r[13]||"",sit:r[14]||"",nf:r[15]||""})); }
+const AB_Q=[];
+function abBase(A){ return (A.gerado||A.at||"").slice(0,10); }
+function abBuckets(hoje){ const f=(y,m,d)=>{ const x=new Date(y,m,d); return x.getFullYear()+"-"+String(x.getMonth()+1).padStart(2,"0")+"-"+String(x.getDate()).padStart(2,"0"); };
+  const Y=+hoje.slice(0,4), M=+hoje.slice(5,7)-1, out=[["venc","Vencidos","0000-00-00",hoje]];
+  const fim=f(Y,M+1,0); out.push(["m0",mesC(hoje.slice(0,7))+" (de "+hoje.slice(8)+"/"+hoje.slice(5,7)+" a "+fim.slice(8)+"/"+fim.slice(5,7)+")",hoje,fim+"~"]);
+  for(let k=1;k<=6;k++){ const a=f(Y,M+k,1), b=f(Y,M+k+1,0); out.push(["m"+k,mesC(a.slice(0,7)),a,b+"~"]); }
+  out.push(["dep","Depois",f(Y,M+7,1),"9999-99-99"]); return out; }
+const abIn=(r,b)=> b[0]==="venc" ? r.venc<b[3] : (r.venc>=b[2] && r.venc<b[3]);
+function abQ(tit,rows,nota){ AB_Q.push({tit,rows,nota}); return AB_Q.length-1; }
+function secAB(D){
+  AB_Q.length=0; const A=S.ab&&S.ab[P.emp];
+  if (A===undefined||A===null){ carregarAB().then(()=>{ if(P.sec==="ab") corpo(); }); return `<div class="card"><p class="note">Carregando títulos em aberto do GestãoClick…</p></div>`; }
+  if (!A) return `<div class="card"><p class="note">Ainda não há títulos em aberto importados do GestãoClick para esta empresa.</p></div>`;
+  const R=abRows(), hoje=abBase(A), B=abBuckets(hoje), bk=bancosVer(D), ult=D.meses.length-1, caixa=bk.reduce((s,b)=>s+(+b.m[ult][3]||0),0);
+  const sum=a=>a.reduce((s,r)=>s+r.v,0), RR=R.filter(r=>r.tp==="R"), PP=R.filter(r=>r.tp==="P");
+  const kp=(t,v,s,q,cls)=>`<div class="kpi qk ${cls||""}" data-abq="${q}" role="button" tabindex="0" title="Ver os títulos"><span>${esc(t)}</span><b>${esc(fR(v))}</b><em>${esc(s||"")}</em></div>`;
+  const rv=RR.filter(r=>r.venc<hoje), pv=PP.filter(r=>r.venc<hoje), d30=(()=>{ const x=new Date(+hoje.slice(0,4),+hoje.slice(5,7)-1,+hoje.slice(8,10)+30); return x.getFullYear()+"-"+String(x.getMonth()+1).padStart(2,"0")+"-"+String(x.getDate()).padStart(2,"0"); })();
+  const r30=RR.filter(r=>r.venc>=hoje&&r.venc<=d30), p30=PP.filter(r=>r.venc>=hoje&&r.venc<=d30);
+  let h=`<div class="card"><h3 class="pnt">💸 A pagar e a receber · ${esc(verNome())}</h3><p class="note" style="margin:0 0 8px">Títulos <b>em aberto</b> no GestãoClick (Matriz e Health), posição de ${esc(hoje.split("-").reverse().join("/"))}. Não inclui o que já foi baixado. Clique em qualquer número para ver os títulos.</p>
+  <div class="kpis">${kp("A receber vencido",sum(rv),rv.length+" títulos",abQ("A receber vencido",rv),"neg")}${kp("A receber 30 dias",sum(r30),"até "+d30.split("-").reverse().join("/"),abQ("A receber nos próximos 30 dias",r30))}${kp("A pagar vencido",sum(pv),pv.length+" títulos",abQ("A pagar vencido",pv),"neg")}${kp("A pagar 30 dias",sum(p30),"até "+d30.split("-").reverse().join("/"),abQ("A pagar nos próximos 30 dias",p30))}${kp("Saldo em bancos",caixa,"fim de "+mesC(D.meses[ult]),abQ("Saldo em bancos",[]))}${kp("Saldo projetado 30 dias",caixa+sum(r30)-sum(p30),"bancos + receber − pagar (sem vencidos)",abQ("Saldo projetado 30 dias",[...r30,...p30]))}</div></div>`;
+  // fluxo por vencimento
+  let acc=caixa; const lin=B.map(b=>{ const r=RR.filter(x=>abIn(x,b)), p=PP.filter(x=>abIn(x,b)); const sr=sum(r), sp=sum(p); if(b[0]!=="venc") acc+=sr-sp; return {b,r,p,sr,sp,res:sr-sp,acc:b[0]==="venc"?null:acc}; });
+  const td=(v,q,cls)=>`<td class="qk ${(cls||"")+(v<0?" neg":"")}" data-abq="${q}">${fN(v)}</td>`;
+  h+=`<div class="card"><h3 class="pnt">📅 Fluxo previsto por vencimento</h3><p class="note" style="margin:0 0 6px">Saldo acumulado parte do saldo em bancos de fim de ${esc(mesC(D.meses[ult]))} (${esc(fR(caixa))}) e soma o a receber menos o a pagar de cada período. <b>Vencidos ficam fora do acumulado</b>: entram só se forem efetivamente recebidos/pagos.</p>
+  <div class="tw"><table class="dre"><thead><tr><th>Período</th><th>A receber</th><th>A pagar</th><th>Saldo do período</th><th>Saldo acumulado</th></tr></thead><tbody>${lin.map(x=>`<tr class="${x.b[0]==="venc"?"dsub":""}"><td>${esc(x.b[1])}</td>${td(x.sr,abQ("A receber · "+x.b[1],x.r))}${td(x.sp,abQ("A pagar · "+x.b[1],x.p))}${td(x.res,abQ("Receber − pagar · "+x.b[1],[...x.r,...x.p]))}${x.acc===null?`<td class="note">fora do acumulado</td>`:`<td class="${x.acc<0?"neg":""}"><b>${fN(x.acc)}</b></td>`}</tr>`).join("")}
+  <tr class="dt"><td>Total em aberto</td>${td(sum(RR),abQ("A receber · total em aberto",RR))}${td(sum(PP),abQ("A pagar · total em aberto",PP))}${td(sum(RR)-sum(PP),abQ("Total em aberto",R))}<td></td></tr></tbody></table></div>
+  ${(()=>{ const neg=lin.find(x=>x.acc!==null&&x.acc<0); return neg?`<p class="lcw">⚠ O saldo acumulado fica negativo em <b>${esc(neg.b[1])}</b> (${esc(fR(neg.acc))}), mesmo sem pagar os vencidos. Antecipe recebimentos ou renegocie vencimentos desse período.</p>`:""; })()}</div>`;
+  // por entidade e categoria
+  const grp=(arr,key)=>{ const m={}; arr.forEach(r=>{ const k=r[key]; (m[k]=m[k]||[]).push(r); }); return Object.entries(m).map(([k,a])=>[k,a,sum(a),sum(a.filter(r=>r.venc<hoje))]).sort((a,b)=>b[2]-a[2]); };
+  const tab=(tit,g,lab)=>`<div><h4 style="margin:6px 0">${esc(tit)}</h4><div class="tw"><table class="dre"><thead><tr><th>${lab}</th><th>Vencido</th><th>A vencer</th><th>Total</th></tr></thead><tbody>${g.slice(0,15).map(([k,a,t,v])=>`<tr><td>${esc(k)}</td>${td(v,abQ(tit+" · "+k+" · vencido",a.filter(r=>r.venc<hoje)))}${td(t-v,abQ(tit+" · "+k+" · a vencer",a.filter(r=>r.venc>=hoje)))}${td(t,abQ(tit+" · "+k,a))}</tr>`).join("")}${g.length>15?`<tr><td class="note">+ ${g.length-15} outros</td>${td(g.slice(15).reduce((s,x)=>s+x[3],0),abQ(tit+" · demais",g.slice(15).flatMap(x=>x[1]).filter(r=>r.venc<hoje)))}${td(g.slice(15).reduce((s,x)=>s+x[2]-x[3],0),abQ(tit+" · demais",g.slice(15).flatMap(x=>x[1]).filter(r=>r.venc>=hoje)))}${td(g.slice(15).reduce((s,x)=>s+x[2],0),abQ(tit+" · demais",g.slice(15).flatMap(x=>x[1])))}</tr>`:""}</tbody></table></div></div>`;
+  h+=`<div class="card"><h3 class="pnt">👥 Quem deve e a quem devemos</h3><div class="bpg">${tab("A receber por cliente",grp(RR,"ent"),"Cliente")}${tab("A pagar por fornecedor",grp(PP,"ent"),"Fornecedor")}</div>
+    <div class="bpg" style="margin-top:10px">${tab("A pagar por categoria",grp(PP,"cat"),"Categoria")}${tab("A receber por categoria",grp(RR,"cat"),"Categoria")}</div></div>`;
+  // qualidade
+  const velhos=R.filter(r=>r.venc<String(+hoje.slice(0,4)-1)+hoje.slice(4)), semEnt=R.filter(r=>r.ent==="(sem entidade)");
+  if (velhos.length||semEnt.length) h+=`<div class="card"><h3 class="pnt">🔎 Qualidade dos títulos</h3><ul style="margin:0;padding-left:18px">${velhos.length?`<li><span class="qk" data-abq="${abQ("Títulos vencidos há mais de 1 ano",velhos)}">${velhos.length} títulos vencidos há mais de 1 ano (${esc(fR(sum(velhos.filter(r=>r.tp==="R"))))} a receber · ${esc(fR(sum(velhos.filter(r=>r.tp==="P"))))} a pagar)</span>: provavelmente já pagos/recebidos sem baixa ou duplicados. Conferir e baixar/excluir no GestãoClick.</li>`:""}${semEnt.length?`<li><span class="qk" data-abq="${abQ("Títulos sem cliente/fornecedor",semEnt)}">${semEnt.length} títulos sem cliente/fornecedor</span>.</li>`:""}</ul></div>`;
+  return h;
+}
+function abAbrir(q){ const Q=AB_Q[q]; if(!Q) return;
+  let d=document.getElementById("abDlg"); if(!d){ d=document.createElement("dialog"); d.id="abDlg"; d.className="lcdlg"; document.body.appendChild(d); }
+  d.onclick=e=>{ if(e.target===d||e.target.closest("[data-lcx]")) d.close(); };
+  const rows=[...Q.rows].sort((a,b)=>a.venc<b.venc?-1:a.venc>b.venc?1:b.v-a.v), tot=rows.reduce((s,r)=>s+(r.tp==="P"?-r.v:r.v),0), mix=new Set(rows.map(r=>r.tp)).size>1, dt=s=>s?s.split("-").reverse().join("/"):"–";
+  const lst=f=>rows.filter(r=>!f||(r.ent+" "+r.desc+" "+r.cat+" "+r.cc+" "+r.nf).toLowerCase().includes(f));
+  const draw=(f)=>{ const L=lst(f), t2=L.reduce((s,r)=>s+(r.tp==="P"&&mix?-r.v:r.v),0);
+    return `<div class="lch"><div><div class="eyebrow">GestãoClick · títulos em aberto</div><h3 style="margin:2px 0 0">${esc(Q.tit)}</h3></div><button type="button" class="btn sm ghost" data-lcx>Fechar</button></div>
+    <p class="note" style="margin:0 0 8px">${L.length} título${L.length===1?"":"s"} · ${mix?"receber − pagar":"total"} <b>${fRc(t2)}</b>${Q.rows.length?"":" · saldo final de cada conta na aba DFC"}</p>
+    <input type="search" class="inp" data-abf placeholder="Filtrar por cliente, fornecedor, descrição, categoria…" value="${esc(f||"")}" style="width:100%;margin:0 0 8px">
+    ${L.slice(0,300).map(r=>`<div class="lci"><div class="lcl"><b>${dt(r.venc)}</b><span class="${r.tp==="P"?"neg":""}">${r.tp==="P"?"Pagar ":"Receber "}${fRc(r.v)}</span></div><div class="lcd">${esc(r.ent)} · ${esc(r.desc)}${r.parc?" ("+esc(r.parc)+")":""}</div><div class="lcd note">${esc(r.emp)} · ${esc(r.cat)}${r.cc?" · "+esc(r.cc):""}${r.conta?" · "+esc(r.conta):""}${r.forma?" · "+esc(r.forma):""} · cód. ${esc(r.cod)}${r.nf?" · NF "+esc(r.nf):""}${r.venc<abBase(S.ab[P.emp])?` · <b class="neg">vencido</b>`:""}</div></div>`).join("")}${L.length>300?`<p class="note">+ ${L.length-300} títulos (todos no CSV).</p>`:""}
+    <div class="row" style="justify-content:flex-end;margin-top:10px"><button type="button" class="btn sm ghost" data-abcsv>Baixar (CSV)</button></div>`; };
+  const bind=f=>{ d.innerHTML=draw(f); const i=d.querySelector("[data-abf]"); i.oninput=()=>{ const p=i.selectionStart; bind(i.value.toLowerCase()); const j=d.querySelector("[data-abf]"); j.focus(); j.setSelectionRange(p,p); };
+    d.querySelector("[data-abcsv]").onclick=()=>{ const n=v=>(+v||0).toFixed(2).replace(".",","); const L2=[["Empresa","Tipo","Vencimento","Emissão","Cliente/Fornecedor","Descrição","Parcela","Categoria","Centro de custo","Conta","Forma","Código","NF","Valor"],...lst(f).map(r=>[r.emp,r.tp==="P"?"A pagar":"A receber",dt(r.venc),dt(r.emis),r.ent,r.desc,r.parc,r.cat,r.cc,r.conta,r.forma,r.cod,r.nf,n(r.v)])];
+      const csv="﻿"+L2.map(r=>r.map(v=>`"${String(v??"").replace(/"/g,'""')}"`).join(";")).join("\r\n"); const a=document.createElement("a"); a.href=URL.createObjectURL(new Blob([csv],{type:"text/csv"})); a.download=Q.tit.replace(/[\\/:*?"<>|]/g,"-")+".csv"; a.click(); setTimeout(()=>URL.revokeObjectURL(a.href),2000); }; };
+  bind(""); if(!d.open) d.showModal(); }
+
 /* ===== centros de custo: direto + rateio, viaturas como subcentros, roscas, qualitativo de cada número ===== */
 const PAL=["#00582F","#2E8B57","#79C25B","#B26A00","#1F6FB2","#7A4EA3","#C2410C","#0E7490","#9CA3AF","#A16207","#BE185D","#4D7C0F"];
 function qvTog(){ const v=P.qv==="rosca"?"rosca":"tab"; return `<div class="qvt" role="group" aria-label="Visualização"><button type="button" data-qv="tab" aria-pressed="${v==="tab"}">Tabela</button><button type="button" data-qv="rosca" aria-pressed="${v==="rosca"}">Rosca (%)</button></div>`; }
@@ -1782,6 +1845,7 @@ function ligar(D){
   b.querySelectorAll("[data-ab]").forEach(tr=>tr.onclick=()=>{ const k=tr.dataset.ab; P.ab[k]=!P.ab[k]; corpo(); });
   b.querySelectorAll("[data-qv]").forEach(x=>x.onclick=()=>{ P.qv=x.dataset.qv; corpo(); });
   b.querySelectorAll("[data-gosec]").forEach(x=>x.onclick=()=>{ const t=document.querySelector(`[data-pns="${x.dataset.gosec}"]`); if(t){ t.click(); window.scrollTo({top:0}); } });
+  b.querySelectorAll("[data-abq]").forEach(x=>{ x.onclick=e=>{ e.stopPropagation(); abAbrir(+x.dataset.abq); }; x.onkeydown=e=>{ if(e.key==="Enter"||e.key===" "){ e.preventDefault(); abAbrir(+x.dataset.abq); } }; });
   b.querySelectorAll("[data-cq]").forEach(x=>{ x.onclick=e=>{ e.stopPropagation(); ccQ(D,x.dataset.cq); }; x.onkeydown=e=>{ if(e.key==="Enter"||e.key===" "){ e.preventDefault(); ccQ(D,x.dataset.cq); } }; });
   const ab=$("#dreAbre"); if (ab) ab.onclick=()=>{ const abrir=!Object.values(P.ab).some(Boolean); P.ab={}; if(abrir){ DRE.forEach(l=>{ if(l.p){ P.ab["L:"+l.k]=1; Object.keys(D.grupos).filter(g=>l.p(g)).forEach(g=>P.ab["G:"+g]=1); } }); } corpo(); };
   const cs=$("#dreCsv"); if (cs) cs.onclick=()=>baixarDRE(D);

@@ -1131,9 +1131,9 @@ const emo=t=>{ const e=EMO.find(([r])=>r.test(t)); return e?e[1]+" ":""; };
 /* --- análises pedidas pela Silvana --- */
 const AN = [
  {id:"geral", gr:"Resultados e despesas", t:"Resultado geral: despesas fixas × variáveis", tipo:"geral"},
- {id:"hosp", gr:"Resultados e despesas", t:"Resultado dos 4 hospitais", tipo:"res", rec:(D,f)=>f[4]>=0&&/IMPAR|ESHO/.test(D.cps[f[4]]), desp:(D,f)=>/Hospital|Maternidade/.test(D.ccs[f[3]])||(f[6]&&/Materiais Hosp/.test(D.cats[f[2]].n)), dim:"cc",
+ {id:"hosp", gr:"Resultados e despesas", t:"Resultado dos 4 hospitais", tipo:"res", cc:["Hospital Brasília","Hospital Alvorada","Hospital Águas Claras","Maternidade de Brasília"], rec:(D,f)=>f[4]>=0&&/IMPAR|ESHO/.test(D.cps[f[4]]), desp:(D,f)=>/Hospital|Maternidade/.test(D.ccs[f[3]])||(f[6]&&/Materiais Hosp/.test(D.cats[f[2]].n)), dim:"cc",
    nota:"Receita: pagamentos da IMPAR e da ESHO (donas dos hospitais). Despesa: lançamentos com centro de custo de um dos 4 hospitais + materiais hospitalares pagos nos cartões do Victor. Há poucos lançamentos com centro de custo de hospital; veja Pendências."},
- {id:"ceasa", gr:"Resultados e despesas", t:"Resultado do Ceasa", tipo:"res", rec:(D,f)=>f[4]>=0&&D.cps[f[4]]==="Ceasa-DF", desp:(D,f)=>D.ccs[f[3]]==="Ceasa", dim:"cat", nota:"Receita: pagamentos das Centrais de Abastecimento (Ceasa-DF). Despesa: centro de custo Ceasa."},
+ {id:"ceasa", gr:"Resultados e despesas", t:"Resultado do Ceasa", tipo:"res", cc:["Ceasa"], rec:(D,f)=>f[4]>=0&&D.cps[f[4]]==="Ceasa-DF", desp:(D,f)=>D.ccs[f[3]]==="Ceasa", dim:"cat", nota:"Receita: pagamentos das Centrais de Abastecimento (Ceasa-DF). Despesa: centro de custo Ceasa."},
  {id:"amb", gr:"Resultados e despesas", t:"Ambulâncias: contrato e frota", tipo:"res", rec:(D,f)=>FROTA_REC.includes(D.cats[f[2]].n), desp:(D,f)=>frotaPlF(D,f), dim:"frt",
    nota:"Receita que as viaturas geram: remoção particular, home care/operadoras, área protegida, Plano Ambulância e aluguel de veículos. Eventos fica fora desta comparação: a base não separa os eventos atendidos com viatura dos sem viatura. Despesa = só o gasto identificado por placa/VTR. O gasto de veículo sem placa (combustível Rede Quality, oficinas sem VTR) NÃO entra aqui: é prévia na operação compartilhada (aba Centros de custo) até o relatório da Rede Quality por placa. "+FROTA_NOTA},
  {id:"vtr", gr:"Resultados e despesas", t:"Gastos por ambulância (VTR)", tipo:"desp", vtr:true, p:frotaPlF, dim:"cat", nota:FROTA_NOTA},
@@ -1556,7 +1556,12 @@ function secAN(D){
   return grupos.map(g=>`<div class="card"><h3 class="pnt">${esc(g)} · ${esc(perNome(D))}</h3><div class="ang">${AN.filter(a=>a.gr===g).map(a=>{ const {v,s}=resumoAN(D,a,idx); return `<button class="anc" data-an="${a.id}" type="button"><span>${emo(a.t)}${esc(a.t)}</span><b>${esc(v)}</b><em>${esc(s)}</em>${s2(D,a)}</button>`; }).join("")}</div></div>`).join("")
     + `<p class="note">Cada cartão abre o detalhe mês a mês, com gráfico, previsão e a quebra por categoria, cliente ou centro de custo.</p>`;
 }
-function serieAN(D,a){ if (a.tipo==="res") return {r:serie(D,f=>a.rec(D,f)), d:serie(D,f=>a.desp(D,f)&&f[7]<0)}; if (a.p) { const s=serie(D,f=>a.p(D,f)); return {s: a.tipo==="desp"?s.map(v=>-v):s}; } return {}; }
+const CCNOTA="Mesmo critério da aba Centros de custo (consolidado Life + Health): receita do centro menos custo direto + médicos + rescisões/férias/13º por tempo de casa + encargos + operação compartilhada + viaturas + administrativo rateado. Clique em qualquer número para ver o critério e os lançamentos.";
+function ccSer(D,a){ const C=D.cc, cs=a.cc.map(o=>C.ops.indexOf(o)), cols=C.cols, ir=cols.indexOf("receita");
+  const r=D.meses.map(m=>(C.m[m]||[]).filter(x=>a.cc.includes(x[0])).reduce((s,x)=>s+x[ir],0));
+  const d=D.meses.map(m=>(C.m[m]||[]).filter(x=>a.cc.includes(x[0])).reduce((s,x)=>s-x.slice(1).reduce((t,v,j)=>j+1===ir?t:t+v,0),0));
+  return {r,d,cs}; }
+function serieAN(D,a){ if (a.tipo==="res" && a.cc && D.cc) return ccSer(D,a); if (a.tipo==="res") return {r:serie(D,f=>a.rec(D,f)), d:serie(D,f=>a.desp(D,f)&&f[7]<0)}; if (a.p) { const s=serie(D,f=>a.p(D,f)); return {s: a.tipo==="desp"?s.map(v=>-v):s}; } return {}; }
 function resumoAN(D,a,idx){
   if (a.tipo==="geral"){ const {L}=calcDRE(D); return {v:fR(soma(L.rlq,idx)), s:"resultado líquido"}; }
   if (a.tipo==="emp"){ const s=serie(D,f=>g_(D,f)==="X_EMPPAG"); return {v:fR(-soma(s,idx)), s:"pagos no período"}; }
@@ -1717,6 +1722,18 @@ function detAN(D,a){
     h+=grafico(cols,[{nome:"Receita",v:lin(rec),cor:COR.rec},{nome:"Despesas variáveis + fixas",v:lin(vari.map((v,i)=>-(v+fixo[i]))),cor:COR.desp},{nome:"Resultado líquido",v:lin(L.rlq),cor:COR.res,linha:1}],{prev:prv});
     h+=tab([["Receita bruta",rec],["Despesas variáveis",vari.map(v=>-v)],["Despesas fixas",fixo.map(v=>-v)],["Financeiro, judicial e IR",outros.map(v=>-v)],["Resultado líquido",L.rlq,"dt"]]);
     h+=`<div class="kpis">${kpi("Variáveis", fP(soma(vari,idx)/soma(rec,idx)), "da receita")}${kpi("Fixas", fP(soma(fixo,idx)/soma(rec,idx)), "da receita")}${kpi("Resultado", fP(soma(L.rlq,idx)/soma(rec,idx)), "da receita")}</div>`;
+  } else if (a.tipo==="res" && a.cc && D.cc){
+    const C=D.cc, S2=ccSer(D,a), res=S2.r.map((v,i)=>v+S2.d[i]), ir=C.cols.indexOf("receita");
+    h=h.replace(`<p class="note">${esc(a.nota)}</p>`,"")+`<p class="note">${esc(CCNOTA)}</p>`;
+    h+=grafico(cols,[{nome:"Receita",v:lin(S2.r),cor:COR.rec},{nome:"Custo (direto + rateado)",v:lin(S2.d),cor:COR.desp},{nome:"Resultado",v:lin(res),cor:COR.res,linha:1}],{prev:prv});
+    const cel=(k,c,i,x)=>{ const m=D.meses[i]; return C.m[m]?`<td class="qk${x<0?" neg":""}" data-cq="${k}|${c}|${m}|" title="Ver critério e lançamentos">${fN(x)}</td>`:`<td>${fN(x)}</td>`; };
+    const tot=(k,c,x)=>`<td class="qk${x<0?" neg":""}" data-cq="${k}|${c}||" title="Ver critério e lançamentos"><b>${fN(x)}</b></td>`;
+    let tb=`<div class="tw"><table class="dre"><thead><tr><th></th>${idx.map(i=>`<th>${cols[idx.indexOf(i)]}</th>`).join("")}<th>Total</th></tr></thead><tbody>`;
+    a.cc.forEach(o=>{ const k=C.ops.indexOf(o), one={...a,cc:[o]}, Z=ccSer(D,one), rs=Z.r.map((v,i)=>v+Z.d[i]);
+      tb+=`<tr class="dsub"><td colspan="${idx.length+2}"><b>${esc(o)}</b>${(C.encerrados||{})[o]?' <span class="selo">contrato encerrado</span>':""}</td></tr>`;
+      [["Receita","receita",Z.r],["Custo (direto + rateado)","total",Z.d],["Resultado","resultado",rs]].forEach(([n,c,arr])=>{ tb+=`<tr class="${c==="resultado"?"dt":""}"><td>${n}</td>${idx.map(i=>cel(k,c,i,arr[i])).join("")}${tot(k,c,soma(arr,idx))}</tr>`; }); });
+    if (a.cc.length>1) tb+=`<tr class="dt"><td>Resultado dos ${a.cc.length}</td>${idx.map(i=>`<td class="${res[i]<0?"neg":""}">${fN(res[i])}</td>`).join("")}<td><b>${fN(soma(res,idx))}</b></td></tr>`;
+    h+=tb+`</tbody></table></div><div class="row" style="gap:8px;margin-top:8px"><button class="btn sm" type="button" data-gosec="cc">Abrir aba Centros de custo (composição do custo por tipo)</button></div>`;
   } else if (a.tipo==="res"){
     const S2=serieAN(D,a), res=S2.r.map((v,i)=>v+S2.d[i]);
     h+=grafico(cols,[{nome:"Receita",v:lin(S2.r),cor:COR.rec},{nome:"Despesa",v:lin(S2.d),cor:COR.desp},{nome:"Resultado",v:lin(res),cor:COR.res,linha:1}],{prev:prv});
@@ -1762,6 +1779,7 @@ function ligar(D){
   const b=$("#pnBody"); if(!b) return;
   b.querySelectorAll("[data-ab]").forEach(tr=>tr.onclick=()=>{ const k=tr.dataset.ab; P.ab[k]=!P.ab[k]; corpo(); });
   b.querySelectorAll("[data-qv]").forEach(x=>x.onclick=()=>{ P.qv=x.dataset.qv; corpo(); });
+  b.querySelectorAll("[data-gosec]").forEach(x=>x.onclick=()=>{ const t=document.querySelector(`[data-pns="${x.dataset.gosec}"]`); if(t){ t.click(); window.scrollTo({top:0}); } });
   b.querySelectorAll("[data-cq]").forEach(x=>{ x.onclick=e=>{ e.stopPropagation(); ccQ(D,x.dataset.cq); }; x.onkeydown=e=>{ if(e.key==="Enter"||e.key===" "){ e.preventDefault(); ccQ(D,x.dataset.cq); } }; });
   const ab=$("#dreAbre"); if (ab) ab.onclick=()=>{ const abrir=!Object.values(P.ab).some(Boolean); P.ab={}; if(abrir){ DRE.forEach(l=>{ if(l.p){ P.ab["L:"+l.k]=1; Object.keys(D.grupos).filter(g=>l.p(g)).forEach(g=>P.ab["G:"+g]=1); } }); } corpo(); };
   const cs=$("#dreCsv"); if (cs) cs.onclick=()=>baixarDRE(D);

@@ -99,12 +99,16 @@ const VCOE = (() => {
     const ccas = (cfg.equipe || []).filter((p) => p.funcao === "CCA");
     const hcPart = (cfg.equipe || []).filter((p) => p.hc);
     const poolHc = r2((cfg.hcFat || 0) * cfg.hc);
-    const cota = cfg.cotas > 0 ? poolHc / cfg.cotas : 0;
+    // Meia cota (ex.: quem trabalhou só metade do mês): recebe 50% da cota normal (Home Care ÷ nº de pessoas na divisão)
+    // e a diferença é repartida igualmente entre os demais. Sem meia cota, vale a regra do critério (÷ nº de cotas).
+    const nMeia = hcPart.filter((p) => p.hcMeia).length, nCheia = hcPart.length - nMeia;
+    let cota = cfg.cotas > 0 ? poolHc / cfg.cotas : 0, cotaMeia = 0;
+    if (nMeia > 0 && hcPart.length) { cotaMeia = poolHc / hcPart.length / 2; cota = nCheia ? (poolHc - nMeia * cotaMeia) / nCheia : 0; }
     const pessoas = (cfg.equipe || []).filter((p) => p.nome).map((p) => {
       const minhas = linhas.filter((l) => l.pessoa === p.nome && l.valida);
       const part = r2(linhas.filter((l) => l.pessoa === p.nome).reduce((s, l) => s + l.premio, 0));
       const cca = p.funcao === "CCA" && ccas.length ? r2(fatValido * cfg.cca / ccas.length) : 0;
-      const hc = p.hc ? r2(cota) : 0;
+      const hc = p.hc ? r2(p.hcMeia ? cotaMeia : cota) : 0;
       return { nome: p.nome, funcao: p.funcao || "–", remocoes: minhas.length, faturado: r2(minhas.reduce((s, l) => s + l.valor, 0)), part, cca, hc, total: r2(part + cca + hc) };
     }).filter((p) => p.funcao !== "–" || p.total > 0);
     const tot = (k) => r2(pessoas.reduce((s, p) => s + p[k], 0));
@@ -113,9 +117,10 @@ const VCOE = (() => {
     if (semCad.length) alertas.push({ nivel: "alta", txt: `Operador sem cadastro na equipe: ${semCad.join(", ")}. Essas fichas não foram premiadas.` });
     if (!ccas.length && fatValido > 0) alertas.push({ nivel: "alta", txt: `Nenhuma pessoa marcada como CCA: ${brl(fatValido * cfg.cca)} (${pct(cfg.cca)} das particulares) ficaram sem destino.` });
     if (cfg.hc > 0 && !(cfg.hcFat > 0)) alertas.push({ nivel: "media", txt: "Faturamento do Home Care do mês não informado: a parcela de Home Care está zerada." });
-    if (cfg.hc > 0 && hcPart.length !== cfg.cotas) alertas.push({ nivel: "media", txt: `${hcPart.length} pessoa(s) marcadas para o Home Care, mas o critério divide em ${cfg.cotas} cotas. ${hcPart.length > cfg.cotas ? "O total pago passa do previsto." : "Sobra parte do valor sem destino."}` });
+    if (cfg.hc > 0 && nMeia > 0) alertas.push({ nivel: "ok", txt: `Home Care dividido entre ${hcPart.length} pessoas: ${nMeia} com meia cota (${brl(cotaMeia)}) e a diferença repartida entre as demais (${brl(cota)} cada).` });
+    if (cfg.hc > 0 && !nMeia && hcPart.length !== cfg.cotas) alertas.push({ nivel: "media", txt: `${hcPart.length} pessoa(s) marcadas para o Home Care, mas o critério divide em ${cfg.cotas} cotas. ${hcPart.length > cfg.cotas ? "O total pago passa do previsto." : "Sobra parte do valor sem destino."}` });
     const fora = linhas.filter((l) => !l.premia);
-    return { linhas, pessoas, fatValido, qtdValidas: linhas.filter((l) => l.valida).length, poolHc, cota: r2(cota), fora, alertas,
+    return { linhas, pessoas, fatValido, qtdValidas: linhas.filter((l) => l.valida).length, poolHc, cota: r2(cota), cotaMeia: r2(cotaMeia), nMeia, fora, alertas,
       tot: { part: tot("part"), cca: tot("cca"), hc: tot("hc"), total: tot("total"), remocoes: tot("remocoes"), faturado: tot("faturado") } };
   }
 

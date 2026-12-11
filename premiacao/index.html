@@ -134,7 +134,7 @@ details summary{cursor:pointer;color:var(--brand);font-weight:700}
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
-<script src="/vitalagroenegocios/premiacao/motor.js?v=2"></script>
+<script src="/vitalagroenegocios/premiacao/motor.js?v=3"></script>
 </head>
 <body>
 <header class="top">
@@ -312,14 +312,14 @@ function render() {
       </form></details>` : ""}
   </div></div>
 
-  <div class="card passo ${S.res && !S.res.alertas.length ? "ok" : ""}"><div class="num1">3</div><div class="stack">
+  <div class="card passo ${S.res && !S.res.alertas.filter((a) => a.nivel !== "ok").length ? "ok" : ""}"><div class="num1">3</div><div class="stack">
     <div><h3 style="font-size:1.1rem">Equipe e Home Care</h3><p class="note">${ro ? "Quem participa da premiação neste mês." : "Quem é COE ou CCA e quem entra nas cotas do Home Care. Os operadores novos que aparecem na base entram aqui sozinhos. Um mesmo nome pode ter mais de uma grafia no sistema: separe por vírgula."}</p></div>
     <div class="tablewrap"><table class="eq"><thead><tr><th>Nome</th><th>Como aparece no sistema</th><th>Função</th><th>Cota Home Care</th>${ro ? "" : "<th></th>"}</tr></thead><tbody>
-      ${S.cfg.equipe.map((p, i) => ro ? `<tr><td class="nm" data-l="Nome">${esc(p.nome)}</td><td class="sy" data-l="No sistema">${esc((p.sistema || []).join(", ")) || "–"}</td><td data-l="Função">${esc(p.funcao || "Fora")}</td><td data-l="Home Care">${p.hc ? "Sim" : "Não"}</td></tr>` :
+      ${S.cfg.equipe.map((p, i) => ro ? `<tr><td class="nm" data-l="Nome">${esc(p.nome)}</td><td class="sy" data-l="No sistema">${esc((p.sistema || []).join(", ")) || "–"}</td><td data-l="Função">${esc(p.funcao || "Fora")}</td><td data-l="Home Care">${p.hc ? (p.hcMeia ? "Meia cota" : "Sim") : "Não"}</td></tr>` :
         `<tr><td class="nm" data-l="Nome"><input type="text" data-eq="${i}" data-k="nome" value="${esc(p.nome)}" aria-label="Nome">${p.novo ? ' <span class="chip">novo</span>' : ""}</td>
           <td class="sy" data-l="Como aparece no sistema"><input type="text" data-eq="${i}" data-k="sistema" value="${esc((p.sistema || []).join(", "))}" aria-label="Nome no sistema"></td>
           <td data-l="Função"><select data-eq="${i}" data-k="funcao" aria-label="Função">${[["COE", "COE"], ["CCA", "CCA"], ["", "Fora da premiação"]].map(([v, l]) => `<option value="${v}" ${(p.funcao || "") === v ? "selected" : ""}>${l}</option>`).join("")}</select></td>
-          <td data-l="Cota Home Care"><input type="checkbox" data-eq="${i}" data-k="hc" ${p.hc ? "checked" : ""} aria-label="Cota de Home Care"></td>
+          <td data-l="Cota Home Care"><select data-eq="${i}" data-k="hc" aria-label="Cota de Home Care">${[["1", "Sim"], ["0.5", "Meia cota"], ["0", "Não"]].map(([v, l]) => `<option value="${v}" ${(p.hc ? (p.hcMeia ? "0.5" : "1") : "0") === v ? "selected" : ""}>${l}</option>`).join("")}</select></td>
           <td><button class="btn sm ghost" data-tirar="${i}" type="button">Remover</button></td></tr>`).join("") || `<tr><td colspan="5" class="note">${S.adm ? "Envie a base do mês para listar os operadores." : "Sem equipe registrada para este mês."}</td></tr>`}
     </tbody></table></div>
     ${ro ? "" : `<div><button class="btn sm" id="addP" type="button">+ Adicionar pessoa (ex.: CCA)</button></div>`}
@@ -378,8 +378,8 @@ function ligar() {
   document.querySelectorAll("[data-eq]").forEach((el) => {
     const ev = el.type === "checkbox" || el.tagName === "SELECT" ? "change" : "change";
     el.addEventListener(ev, () => { const p = S.cfg.equipe[+el.dataset.eq], k = el.dataset.k;
-      p[k] = k === "hc" ? el.checked : k === "sistema" ? el.value.split(",").map((s) => s.trim()).filter(Boolean) : el.value.trim();
-      if (k === "funcao" && el.value === "") p.hc = false;
+      if (k === "hc") { p.hc = el.value !== "0"; p.hcMeia = el.value === "0.5"; } else p[k] = k === "sistema" ? el.value.split(",").map((s) => s.trim()).filter(Boolean) : el.value.trim();
+      if (k === "funcao" && el.value === "") { p.hc = false; p.hcMeia = false; }
       delete p.novo; S.sujo = true; render(); });
   });
   document.querySelectorAll("[data-tirar]").forEach((b) => b.onclick = () => { S.cfg.equipe.splice(+b.dataset.tirar, 1); S.sujo = true; render(); });
@@ -465,15 +465,15 @@ function gerarXlsx(comConfig) {
     ["Nome", "Função", "Remoções", "Faturado", "Prêmio particular", "Prêmio CCA", "Prêmio Home Care", "Total"],
     ...R.pessoas.map((p) => [p.nome, p.funcao, p.remocoes, p.faturado, p.part, p.cca, p.hc, p.total]),
     ["Total", "", R.tot.remocoes, R.tot.faturado, R.tot.part, R.tot.cca, R.tot.hc, R.tot.total], [],
-    ["Faturamento particular válido", R.fatValido], ["Faturamento Home Care", S.cfg.hcFat], ["Cota Home Care", R.cota], [],
-    ["Pendências"], ...(R.alertas.length ? R.alertas.map((a) => [a.txt]) : [["Nenhuma"]])];
+    ["Faturamento particular válido", R.fatValido], ["Faturamento Home Care", S.cfg.hcFat], ["Cota Home Care", R.cota], ...(R.nMeia ? [["Meia cota Home Care", R.cotaMeia]] : []), [],
+    ["Pendências"], ...(R.alertas.filter((a) => a.nivel !== "ok").length ? R.alertas.filter((a) => a.nivel !== "ok").map((a) => [a.txt]) : [["Nenhuma"]])];
   XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(res), "Resumo");
   XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet([["Ficha", "Data", "Operador (sistema)", "Pessoa", "Função", "Ambulância", "Percurso", "Status", "Valor", "Prêmio", "Situação"],
     ...R.linhas.map((l) => [l.ficha, l.data, l.operador, l.pessoa, l.funcao, l.ambulancia, l.percurso, l.status, l.valor, l.premio, l.premia ? "Premiada" : l.motivo])]), "Fichas");
   XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet([["Regra", "Valor"], ["Operador COE: % de cada remoção particular fechada", c.op], ["CCA: % da soma das particulares", c.cca],
     ["Home Care: % do faturamento", c.hc], ["Home Care: nº de cotas", c.cotas], ["Status que contam", (c.status || []).join(", ")],
     ["Arquivo de critérios", S.crit ? S.crit.nome_arquivo + " (vigente desde " + mesNome(compDe(S.crit)) + ")" : "Regra padrão"], [],
-    ["Equipe", "Função", "Nomes no sistema", "Cota Home Care"], ...S.cfg.equipe.map((p) => [p.nome, p.funcao || "Fora", (p.sistema || []).join(", "), p.hc ? "Sim" : "Não"])]), "Critérios e equipe");
+    ["Equipe", "Função", "Nomes no sistema", "Cota Home Care"], ...S.cfg.equipe.map((p) => [p.nome, p.funcao || "Fora", (p.sistema || []).join(", "), p.hc ? (p.hcMeia ? "Meia cota (50%)" : "Sim") : "Não"])]), "Critérios e equipe");
   if (comConfig) { const ws = XLSX.utils.aoa_to_sheet([[JSON.stringify({ v: 1, mes: S.mes, hcFat: S.cfg.hcFat, equipe: S.cfg.equipe.map(({ novo, ...p }) => p), crit: c, critArquivo: S.crit ? S.crit.id : null, base: S.base ? S.base.id : null })]]);
     XLSX.utils.book_append_sheet(wb, ws, "_config"); wb.Workbook = { Sheets: wb.SheetNames.map((n) => ({ Hidden: n === "_config" ? 1 : 0 })) }; }
   return wb;
@@ -516,14 +516,15 @@ async function gerarPdf() {
   doc.autoTable({ startY: y, margin: { left: M, right: M }, theme: "plain",
     body: [["Operadores", `${pct(c.op)} de cada remoção particular fechada por ele (COE ou CCA), de qualquer valor`],
       ["CCA", `${pct(c.cca)} da soma das remoções particulares válidas (${brl(R.fatValido)})`],
-      ["Home Care", `${pct(c.hc)} do faturamento de Home Care (${brl(S.cfg.hcFat)}), dividido em ${c.cotas} cotas de ${brl(R.cota)}`],
+      ["Home Care", `${pct(c.hc)} do faturamento de Home Care (${brl(S.cfg.hcFat)}), ${R.nMeia ? `dividido entre ${R.pessoas.filter((p) => p.hc > 0).length} pessoas: ${R.nMeia} com meia cota de ${brl(R.cotaMeia)} e a diferença repartida entre as demais (${brl(R.cota)} cada)` : `dividido em ${c.cotas} cotas de ${brl(R.cota)}`}`],
       ["Fichas que contam", `Particulares com status ${(c.status || []).join(", ")} e valor maior que zero`],
       ["Arquivo de critérios", S.crit ? `${S.crit.nome_arquivo}, vigente desde ${mesNome(compDe(S.crit))}` : "Regra padrão da planilha de premiação"]],
     styles: { fontSize: 8.6, cellPadding: 3.5, textColor: [43, 43, 43] }, columnStyles: { 0: { cellWidth: 110, fontStyle: "bold", textColor: VERDE } } });
   y = doc.lastAutoTable.finalY + 12;
-  if (R.alertas.length) {
+  const pendPdf = R.alertas.filter((a) => a.nivel !== "ok");
+  if (pendPdf.length) {
     doc.setFont("helvetica", "bold"); doc.setFontSize(11); doc.setTextColor(179, 38, 30); doc.text("Pendências", M, y); y += 6;
-    doc.autoTable({ startY: y, margin: { left: M, right: M }, theme: "plain", body: R.alertas.map((a) => ["•", a.txt]),
+    doc.autoTable({ startY: y, margin: { left: M, right: M }, theme: "plain", body: pendPdf.map((a) => ["•", a.txt]),
       styles: { fontSize: 8.6, cellPadding: 3, textColor: [179, 38, 30] }, columnStyles: { 0: { cellWidth: 12 } } });
     y = doc.lastAutoTable.finalY + 12;
   }

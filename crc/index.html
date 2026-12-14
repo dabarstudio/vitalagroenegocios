@@ -1,0 +1,204 @@
+<!doctype html>
+<html lang="pt-BR" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#00582F">
+<meta name="robots" content="noindex">
+<title>Contas a receber · Vital Agro & Negócios</title>
+<link rel="icon" href="/vitalagroenegocios/logo.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Poppins:wght@600;700&family=Source+Sans+3:wght@400;600;700&display=swap">
+<style>
+:root{color-scheme:light;
+--bg:#F3F6F1;--surface:#FFFFFF;--surface-2:#E8EFE4;--line:#D3DECD;--fg:#18241B;--muted:#57665A;--brand:#00582F;--brand-2:#007941;--leaf:#79C25B;--on-brand:#FFFFFF;
+--warn:#9A6200;--warn-bg:#FFF3D6;--bad:#B3261E;--bad-bg:#FBE4E1;--ok:#1F7A3F;--ok-bg:#E1F2E5;--a:#FFF59D;
+--display:"Poppins","Segoe UI",system-ui,sans-serif;--body:"Source Sans 3","Segoe UI",system-ui,sans-serif;--r:12px}
+*{box-sizing:border-box}[hidden]{display:none!important}
+html,body{overflow-x:clip}
+body{margin:0;background:var(--bg);color:var(--fg);font-family:var(--body);font-size:16px;line-height:1.5}
+h1,h2,h3{font-family:var(--display);margin:0;line-height:1.2;text-wrap:balance}
+button,input,select{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--leaf);outline-offset:2px}
+.wrap{max-width:1200px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.top{position:sticky;top:0;z-index:5;background:var(--surface);border-bottom:1px solid var(--line)}
+.top .wrap{display:flex;align-items:center;gap:12px;padding-block:10px}
+.logo{width:44px;height:44px;border-radius:10px;background:#fff;display:grid;place-items:center;border:1px solid var(--line);flex:none}
+.logo img{width:36px}
+.brandtxt{min-width:0}.brandtxt b{font-family:var(--display);display:block;color:var(--brand)}
+.brandtxt span{font-size:.8rem;color:var(--muted)}
+.spacer{flex:1}
+.tab{border:0;background:none;padding:8px 12px;border-radius:8px;color:var(--muted);font-weight:600;text-decoration:none;white-space:nowrap}
+.tab:hover{background:var(--surface-2);color:var(--brand)}
+main{padding-block:20px 48px;display:grid;gap:16px}
+main>*{min-width:0}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:18px;min-width:0}
+.note{color:var(--muted);font-size:.9rem;margin:0}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.btn{border:1px solid var(--line);background:var(--surface);padding:8px 14px;border-radius:10px;font-weight:600;cursor:pointer;display:inline-flex;align-items:center;gap:6px;color:var(--fg);text-decoration:none}
+.btn.primary{background:var(--brand);border-color:var(--brand);color:var(--on-brand)}
+.btn.sm{padding:5px 10px;font-size:.86rem}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.seg button{border:0;background:var(--surface);padding:7px 12px;font-weight:600;cursor:pointer;font-size:.9rem}
+.seg button+button{border-left:1px solid var(--line)}
+.seg button[aria-pressed="true"]{background:var(--brand);color:#fff}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px}
+.kpi{border:1px solid var(--line);border-radius:12px;padding:12px 14px;background:var(--surface);text-align:left;cursor:pointer;display:grid;gap:2px}
+.kpi:hover{border-color:var(--brand-2)}
+.kpi b{font:700 1.35rem var(--display)}.kpi span{font-size:.82rem;color:var(--muted);font-weight:600}.kpi em{font-style:normal;font-size:.8rem;color:var(--muted)}
+.kpi.neg b{color:var(--bad)}
+.tw{overflow-x:auto;-webkit-overflow-scrolling:touch}
+table{width:100%;border-collapse:collapse;font-size:.9rem}
+th{font-size:.72rem;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);background:var(--surface-2);text-align:left;padding:7px 8px;white-space:nowrap}
+td{padding:7px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+tr.ca td{background:var(--a)}
+tr.clk{cursor:pointer}tr.clk:hover td{box-shadow:inset 0 0 0 999px rgba(0,88,47,.05)}
+.cls{display:inline-grid;place-items:center;width:24px;height:24px;border-radius:6px;font-weight:700;background:var(--surface-2)}
+tr.ca .cls{background:#F9D923}
+.tot td{font-weight:700;background:var(--surface-2)}
+.vn{color:var(--bad);font-weight:600}
+.search{border:1px solid var(--line);border-radius:10px;padding:8px 11px;min-width:0;flex:1 1 220px;max-width:360px}
+.acao{min-width:240px;font-size:.86rem}
+.leg{display:flex;gap:14px;flex-wrap:wrap;font-size:.85rem;color:var(--muted)}
+.leg i{display:inline-block;width:12px;height:12px;border-radius:3px;background:var(--a);border:1px solid #E3D35A;margin-right:5px;vertical-align:-1px}
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(20px + env(safe-area-inset-bottom,0px));background:var(--fg);color:#fff;padding:10px 16px;border-radius:10px;font-weight:600;z-index:20;max-width:calc(100% - 32px)}
+.rodape{text-align:center;padding:10px 16px calc(10px + env(safe-area-inset-bottom,0px));font-size:.78rem;color:var(--muted)}
+@media (max-width:640px){.top .tab.lg{display:none}.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.kpi{padding:10px}.kpi b{font-size:1.05rem}}
+@media print{.top,.noprint,.rodape{display:none!important}body{background:#fff}.card{border:0;padding:0}tr.ca td{background:var(--a)!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}}
+</style>
+<script src="/vitalagroenegocios/config.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.117.2/dist/umd/supabase.js"></script>
+</head>
+<body>
+<header class="top"><div class="wrap">
+<a class="logo" href="/vitalagroenegocios/" title="Página inicial da Vital"><img src="/vitalagroenegocios/logo.png" alt="Vital Agro &amp; Negócios"></a>
+<div class="brandtxt"><b>Contas a receber</b><span id="sub">Títulos em aberto do GestãoClick</span></div>
+<div class="spacer"></div>
+<a class="btn sm primary" id="lnkQuadro" href="/vitalagroenegocios/quadro/" hidden>📋 Tarefas de CRC</a>
+<button class="tab lg" id="sair" type="button">Sair</button>
+</div></header>
+<main class="wrap" id="app"><div class="card"><p class="note">Carregando…</p></div></main>
+<footer class="rodape">By <b style="color:var(--brand)">Vital Agro&amp;Negócios</b></footer>
+<div class="toast" id="toast" hidden></div>
+<script>
+const QUADRO_CRC = { "Arcanjos Life": "8f0d2932-dd93-4376-bf41-496fc9f38ed3" };
+const sb = window.supabase.createClient(window.VITAL_CONFIG.supabaseUrl, window.VITAL_CONFIG.supabaseAnonKey);
+const $ = (s) => document.querySelector(s);
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const fN = (v) => (+v || 0).toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const fR = (v) => "R$ " + fN(v);
+const fP = (v) => ((+v || 0) * 100).toLocaleString("pt-BR", { minimumFractionDigits: 1, maximumFractionDigits: 1 }) + "%";
+const dBR = (s) => s ? s.split("-").reverse().join("/") : "–";
+const toast = (m) => { const t = $("#toast"); t.textContent = m; t.hidden = false; clearTimeout(toast.t); toast.t = setTimeout(() => t.hidden = true, 3200); };
+const S = { emp: "", empresas: [], R: [], hoje: "", vis: "abc", esc: "venc", ver: "c", busca: "", filtro: null, ord: "venc" };
+const ESC = { venc: "Só vencidos", ano: "Vencidos há +1 ano", todos: "Todo o aberto" };
+
+function addDias(iso, n) { const d = new Date(iso + "T12:00:00"); d.setDate(d.getDate() + n); return d.toISOString().slice(0, 10); }
+const atraso = (r) => Math.max(0, Math.round((new Date(S.hoje + "T12:00:00") - new Date(r.venc + "T12:00:00")) / 864e5));
+
+async function iniciar() {
+  const { data: { session } } = await sb.auth.getSession();
+  if (!session) { location.href = "/vitalagroenegocios/cliente/?volta=/vitalagroenegocios/crc/"; return; }
+  $("#sair").onclick = async () => { await sb.auth.signOut(); location.href = "/vitalagroenegocios/cliente/"; };
+  const { data: em, error } = await sb.rpc("crc_minhas_empresas");
+  S.empresas = error ? [] : (em || []).map((x) => typeof x === "string" ? x : Object.values(x)[0]);
+  if (!S.empresas.length) { $("#app").innerHTML = `<div class="card"><h2 style="font-size:1.2rem">Contas a receber</h2><p>Esta visão ainda não foi liberada para você. Fale com a Vital.</p></div>`; return; }
+  let sv = ""; try { sv = localStorage.getItem("crc.emp") || ""; } catch {}
+  await trocar(S.empresas.includes(sv) ? sv : S.empresas[0]);
+}
+async function trocar(emp) {
+  S.emp = emp; try { localStorage.setItem("crc.emp", emp); } catch {}
+  const q = QUADRO_CRC[emp]; const l = $("#lnkQuadro"); l.hidden = !q; if (q) l.href = "/vitalagroenegocios/quadro/?q=" + q;
+  $("#app").innerHTML = `<div class="card"><p class="note">Carregando títulos da ${esc(emp)}…</p></div>`;
+  const { data, error } = await sb.rpc("crc_abertos", { p_empresa: emp });
+  if (error || !data) { $("#app").innerHTML = `<div class="card"><p class="vn">Não foi possível carregar os títulos: ${esc(error ? error.message : "sem dados")}</p></div>`; return; }
+  const v = (s) => +String(s || 0).replace(/\./g, "").replace(",", ".") || 0, d = (s) => { const p = String(s || "").split("/"); return p.length === 3 ? p[2] + "-" + p[1] + "-" + p[0] : ""; };
+  S.R = (data.rows || []).map((r) => ({ emp: r[0] === "H" ? "Health" : "Life", cod: r[3], desc: r[4] || "", ent: r[5] || "(sem cliente)", cat: r[6] || "", conta: r[8] || "", forma: r[9] || "", venc: d(r[10]), emis: d(r[11]), v: v(r[12]), parc: r[13] || "", sit: r[14] || "", nf: r[15] || "" }));
+  S.hoje = String(data.gerado || data.atualizado || new Date().toISOString()).slice(0, 10);
+  $("#sub").textContent = `${emp} · posição de ${dBR(S.hoje)}`;
+  render();
+}
+function base() { return S.R.filter((r) => S.ver === "c" || r.emp === (S.ver === "l" ? "Life" : "Health")); }
+function escopo(R) { const ano = addDias(S.hoje, -365); return R.filter((r) => S.esc === "todos" ? true : S.esc === "ano" ? r.venc < ano : r.venc < S.hoje); }
+function curva(R) {
+  const tot = R.reduce((s, r) => s + r.v, 0), m = {}; R.forEach((r) => (m[r.ent] = m[r.ent] || []).push(r));
+  let acc = 0;
+  return { tot, L: Object.entries(m).map(([ent, a]) => {
+    const t = a.reduce((s, r) => s + r.v, 0), ven = a.filter((r) => r.venc < S.hoje), at = ven.length ? Math.max(...ven.map(atraso)) : 0;
+    const fx = [0, 0, 0, 0]; ven.forEach((r) => { const x = atraso(r); fx[x <= 30 ? 0 : x <= 90 ? 1 : x <= 365 ? 2 : 3] += r.v; });
+    const k = {}; a.forEach((r) => { const c = r.v.toFixed(2) + "|" + r.venc + "|" + r.desc; k[c] = (k[c] || 0) + 1; }); const dup = a.filter((r) => k[r.v.toFixed(2) + "|" + r.venc + "|" + r.desc] > 1).length;
+    let acao;
+    if (ent === "(sem cliente)") acao = "Identificar o cliente e corrigir o cadastro do título";
+    else if (fx[3] >= t * 0.5) acao = "Procurar no extrato: se já recebeu, baixar; se não é devido, pedir aprovação para excluir; se é devido, cobrança formal com os sócios";
+    else if (dup) acao = `Conferir ${dup} títulos iguais (mesmo valor, vencimento e descrição): possível duplicidade`;
+    else if (!ven.length) acao = "Lembrar o cliente 3 dias antes do vencimento";
+    else if (at > 90) acao = `Cobrança formal: notificar, negociar ou protestar (${at} dias de atraso)`;
+    else acao = `Cobrar já por WhatsApp/e-mail com boleto ou Pix (${at} dias de atraso)`;
+    return { ent, a, t, n: a.length, fx, acao };
+  }).sort((x, y) => y.t - x.t).map((x, i) => { acc += x.t; const pc = tot ? acc / tot : 0, r4 = Math.round(pc * 1e4) / 1e4; return { ...x, pc, cls: (r4 <= 0.8 || i === 0) ? "A" : r4 <= 0.95 ? "B" : "C" }; }) };
+}
+const seg = (k, v, lab) => `<button type="button" data-set="${k}:${v}" aria-pressed="${S[k] === v}">${lab}</button>`;
+
+function render() {
+  const R = base(), sum = (a) => a.reduce((s, r) => s + r.v, 0), ven = R.filter((r) => r.venc < S.hoje), d7 = addDias(S.hoje, 7), d30 = addDias(S.hoje, 30), ano = addDias(S.hoje, -365);
+  const v7 = R.filter((r) => r.venc >= S.hoje && r.venc <= d7), v30 = R.filter((r) => r.venc >= S.hoje && r.venc <= d30), velho = R.filter((r) => r.venc < ano);
+  S.K = { ven, v7, v30, velho, tudo: R };
+  const kp = (k, t, a, sub, cls) => `<button class="kpi ${cls || ""}" data-kpi="${k}" type="button"><span>${t}</span><b>${fR(sum(a))}</b><em>${a.length} títulos${sub ? " · " + sub : ""}</em></button>`;
+  let h = `<div class="card"><div class="row" style="justify-content:space-between;margin-bottom:12px">
+      <div class="row">${S.empresas.length > 1 ? `<select id="selEmp" class="btn sm">${S.empresas.map((e) => `<option ${e === S.emp ? "selected" : ""}>${esc(e)}</option>`).join("")}</select>` : ""}
+      <div class="seg" role="group" aria-label="Empresa">${seg("ver", "c", "Life + Health")}${seg("ver", "l", "Life")}${seg("ver", "h", "Health")}</div></div>
+      <span class="note">Clique num número para ver os títulos.</span></div>
+    <div class="kpis">${kp("ven", "Vencido", ven, "", "neg")}${kp("v7", "Vence em 7 dias", v7, "até " + dBR(d7))}${kp("v30", "Vence em 30 dias", v30, "até " + dBR(d30))}${kp("velho", "Vencido há +1 ano", velho, "revisar", "neg")}${kp("tudo", "Total em aberto", R)}</div></div>
+    <div class="card"><div class="row" style="justify-content:space-between;margin-bottom:10px">
+      <div class="seg" role="group" aria-label="Visão">${seg("vis", "abc", "🎯 Curva ABC (80/20)")}${seg("vis", "tit", "📄 Títulos")}</div>
+      <div class="row noprint"><button class="btn sm" id="csv" type="button">⬇ Excel (CSV)</button><button class="btn sm" id="imp" type="button">🖨 Imprimir / PDF</button></div></div>`;
+  h += S.vis === "abc" ? telaABC(R) : telaTit(R);
+  $("#app").innerHTML = h + "</div>";
+  ligar();
+}
+function telaABC(R) {
+  const { tot, L } = curva(escopo(R)), cl = (k) => L.filter((x) => x.cls === k), st = (k) => cl(k).reduce((s, x) => s + x.t, 0);
+  return `<div class="row" style="margin-bottom:8px"><div class="seg" role="group" aria-label="Escopo">${Object.entries(ESC).map(([k, l]) => seg("esc", k, l)).join("")}</div></div>
+    <p class="note" style="margin-bottom:8px"><b>${esc(ESC[S.esc])}: ${fR(tot)}</b> em ${L.length} clientes. A classe A (em amarelo) são os poucos clientes que somam 80% do valor: comece por eles.</p>
+    <div class="leg" style="margin-bottom:8px"><span><i></i>Classe A: ${cl("A").length} clientes · ${fR(st("A"))} (${fP(st("A") / (tot || 1))})</span><span>Classe B: ${cl("B").length} · ${fR(st("B"))}</span><span>Classe C: ${cl("C").length} · ${fR(st("C"))}</span></div>
+    <div class="tw"><table><thead><tr><th>Classe</th><th>Cliente</th><th class="n">Títulos</th><th class="n">Valor</th><th class="n">% acum.</th><th class="n">Até 30 d</th><th class="n">31–90 d</th><th class="n">91–365 d</th><th class="n">+1 ano</th><th>O que fazer</th></tr></thead><tbody>
+    ${L.map((x, i) => `<tr class="clk ${x.cls === "A" ? "ca" : ""}" data-cli="${i}" title="Ver os títulos"><td><span class="cls">${x.cls}</span></td><td><b>${esc(x.ent)}</b></td><td class="n">${x.n}</td><td class="n"><b>${fN(x.t)}</b></td><td class="n">${fP(x.pc)}</td>${x.fx.map((v) => `<td class="n">${v ? fN(v) : "–"}</td>`).join("")}<td class="acao">${esc(x.acao)}</td></tr>`).join("")}
+    <tr class="tot"><td></td><td>Total</td><td class="n">${L.reduce((s, x) => s + x.n, 0)}</td><td class="n">${fN(tot)}</td><td class="n">100,0%</td>${[0, 1, 2, 3].map((j) => `<td class="n">${fN(L.reduce((s, x) => s + x.fx[j], 0))}</td>`).join("")}<td></td></tr></tbody></table></div>`;
+}
+function telaTit(R) {
+  let a = S.filtro ? S.filtro.rows : R; const q = S.busca.trim().toLowerCase();
+  if (q) a = a.filter((r) => [r.ent, r.desc, r.cod, r.nf, r.forma, r.conta].join(" ").toLowerCase().includes(q));
+  const O = { venc: (x, y) => x.venc < y.venc ? -1 : x.venc > y.venc ? 1 : y.v - x.v, vd: (x, y) => y.v - x.v, ent: (x, y) => x.ent.localeCompare(y.ent, "pt") || y.v - x.v };
+  a = [...a].sort(O[S.ord]); S.vis_rows = a;
+  return `<div class="row" style="margin-bottom:8px">${S.filtro ? `<span class="btn sm" style="cursor:default;background:var(--ok-bg)">${esc(S.filtro.t)} <button type="button" id="limpa" class="btn sm" style="padding:0 6px;border:0;background:none">✕</button></span>` : ""}
+      <input class="search" id="busca" placeholder="Buscar cliente, descrição, código ou NF" value="${esc(S.busca)}">
+      <select id="ord" class="btn sm"><option value="venc" ${S.ord === "venc" ? "selected" : ""}>Vencimento (mais antigo)</option><option value="vd" ${S.ord === "vd" ? "selected" : ""}>Valor (maior)</option><option value="ent" ${S.ord === "ent" ? "selected" : ""}>Cliente (A–Z)</option></select>
+      <span class="note"><b>${a.length}</b> títulos · <b>${fR(a.reduce((s, r) => s + r.v, 0))}</b></span></div>
+    <div class="tw"><table><thead><tr><th>Empresa</th><th>Cód.</th><th>Cliente</th><th>Descrição</th><th>Vencimento</th><th class="n">Atraso</th><th class="n">Valor</th><th>NF</th><th>Forma</th></tr></thead><tbody>
+    ${a.slice(0, 400).map((r) => { const at = r.venc < S.hoje ? atraso(r) : 0; return `<tr><td>${r.emp}</td><td>${esc(r.cod)}</td><td>${esc(r.ent)}</td><td style="min-width:220px">${esc(r.desc)}</td><td>${dBR(r.venc)}</td><td class="n ${at ? "vn" : ""}">${at ? at + " d" : "–"}</td><td class="n">${fN(r.v)}</td><td>${esc(r.nf)}</td><td>${esc(r.forma)}</td></tr>`; }).join("")}
+    ${a.length > 400 ? `<tr><td colspan="9" class="note">Mostrando 400 de ${a.length}. Use a busca ou baixe o CSV para ver todos.</td></tr>` : ""}</tbody></table></div>`;
+}
+function ligar() {
+  document.querySelectorAll("[data-set]").forEach((b) => b.onclick = () => { const [k, v] = b.dataset.set.split(":"); S[k] = v; if (k === "vis" && v === "abc") S.filtro = null; render(); });
+  document.querySelectorAll("[data-kpi]").forEach((b) => b.onclick = () => { const k = b.dataset.kpi, nomes = { ven: "Vencidos", v7: "Vencem em 7 dias", v30: "Vencem em 30 dias", velho: "Vencidos há +1 ano", tudo: "Todo o aberto" }; S.filtro = k === "tudo" ? null : { t: nomes[k], rows: S.K[k] }; S.vis = "tit"; S.busca = ""; render(); });
+  document.querySelectorAll("[data-cli]").forEach((tr) => tr.onclick = () => { const x = curva(escopo(base())).L[+tr.dataset.cli]; S.filtro = { t: x.ent + " · " + ESC[S.esc].toLowerCase(), rows: x.a }; S.vis = "tit"; S.busca = ""; S.ord = "venc"; render(); });
+  const se = $("#selEmp"); if (se) se.onchange = () => trocar(se.value);
+  const bu = $("#busca"); if (bu) bu.oninput = () => { S.busca = bu.value; const p = bu.selectionStart; render(); const n = $("#busca"); n.focus(); n.setSelectionRange(p, p); };
+  const o = $("#ord"); if (o) o.onchange = () => { S.ord = o.value; render(); };
+  const l = $("#limpa"); if (l) l.onclick = () => { S.filtro = null; render(); };
+  $("#imp").onclick = () => window.print();
+  $("#csv").onclick = baixarCSV;
+}
+function baixarCSV() {
+  const n = (v) => (+v || 0).toFixed(2).replace(".", ","); let rows, nome;
+  if (S.vis === "abc") { const { L } = curva(escopo(base())); nome = `Curva ABC CRC ${S.emp} ${ESC[S.esc]}`; rows = [["Classe", "Cliente", "Títulos", "Valor", "% acumulado", "Até 30 dias", "31-90 dias", "91-365 dias", "Mais de 1 ano", "O que fazer"], ...L.map((x) => [x.cls, x.ent, x.n, n(x.t), n(x.pc * 100), ...x.fx.map(n), x.acao])]; }
+  else { nome = `Títulos a receber ${S.emp}`; rows = [["Empresa", "Código", "Cliente", "Descrição", "Vencimento", "Dias de atraso", "Valor", "NF", "Forma", "Conta"], ...(S.vis_rows || []).map((r) => [r.emp, r.cod, r.ent, r.desc, dBR(r.venc), r.venc < S.hoje ? atraso(r) : 0, n(r.v), r.nf, r.forma, r.conta])]; }
+  const s = "﻿" + rows.map((r) => r.map((v) => `"${String(v ?? "").replace(/"/g, '""')}"`).join(";")).join("\r\n");
+  const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([s], { type: "text/csv" })); a.download = nome + ".csv"; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+}
+iniciar().catch((e) => { $("#app").innerHTML = `<div class="card"><p class="vn">${esc(e.message)}</p></div>`; });
+</script>
+</body>
+</html>

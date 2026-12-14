@@ -63,6 +63,21 @@ tr.ca .cls{background:#F9D923}
 .acao{min-width:240px;font-size:.86rem}
 .leg{display:flex;gap:14px;flex-wrap:wrap;font-size:.85rem;color:var(--muted)}
 .leg i{display:inline-block;width:12px;height:12px;border-radius:3px;background:var(--a);border:1px solid #E3D35A;margin-right:5px;vertical-align:-1px}
+.stg{display:inline-block;border-radius:999px;padding:1px 9px;font-weight:700;font-size:.74rem;white-space:nowrap;background:var(--surface-2);color:var(--brand)}
+.stg.bad{background:var(--bad-bg);color:var(--bad)}.stg.fim{background:var(--ok-bg);color:var(--ok)}
+.funil{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:6px}
+.funil>div{border:1px solid var(--line);border-radius:10px;padding:6px 10px;display:grid;background:var(--surface)}
+.funil span{font-size:.75rem;color:var(--muted);font-weight:600}.funil b{font:700 1.1rem var(--display)}.funil em{font-style:normal;font-size:.78rem;color:var(--muted)}
+.plano{border:1px solid var(--brand-2);border-radius:12px;padding:12px;margin-bottom:12px;background:#FAFCF8;display:grid;gap:10px}
+.contato{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;align-items:end}
+@media (max-width:700px){.contato{grid-template-columns:minmax(0,1fr)}}
+.field{display:grid;gap:3px;min-width:0}.field label{font-weight:600;font-size:.82rem}
+.field input,.field select,.obs,.mksel{border:1px solid var(--line);background:var(--surface);border-radius:8px;padding:6px 8px;width:100%;min-width:0;font-size:.88rem}
+.mksel{width:auto;font-size:.8rem;padding:3px 6px;color:var(--muted)}
+.hist{display:grid;gap:6px}.hi{border-left:3px solid var(--leaf);padding:2px 0 2px 8px}
+.mk{display:inline-block;border-radius:999px;padding:1px 8px;font-size:.76rem;font-weight:700;background:var(--warn-bg);color:var(--warn)}.mk.feito{background:var(--ok-bg);color:var(--ok)}.mk.recusado{background:var(--surface-2);color:var(--muted)}
+.lk{border:0;background:none;color:var(--brand);text-decoration:underline;cursor:pointer;font-size:.8rem;padding:0}
+tr.riscado td{color:var(--muted)}tr.riscado td:nth-child(7){text-decoration:line-through}
 .toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(20px + env(safe-area-inset-bottom,0px));background:var(--fg);color:#fff;padding:10px 16px;border-radius:10px;font-weight:600;z-index:20;max-width:calc(100% - 32px)}
 .rodape{text-align:center;padding:10px 16px calc(10px + env(safe-area-inset-bottom,0px));font-size:.78rem;color:var(--muted)}
 @media (max-width:640px){.top .tab.lg{display:none}.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.kpi{padding:10px}.kpi b{font-size:1.05rem}}
@@ -84,24 +99,36 @@ tr.ca .cls{background:#F9D923}
 <div class="toast" id="toast" hidden></div>
 <script>
 const QUADRO_CRC = { "Arcanjos Life": "8f0d2932-dd93-4376-bf41-496fc9f38ed3" };
+const FUNIL = { "Arcanjos Life": "f75c4460-4b11-4751-8491-ac20968e06f7" };
+const APROVA = { "Arcanjos Life": "42e7532a-7117-4fcf-8b8d-275412d849eb" }; /* quem baixa/exclui no GestãoClick depois da aprovação */
 const sb = window.supabase.createClient(window.VITAL_CONFIG.supabaseUrl, window.VITAL_CONFIG.supabaseAnonKey);
 const $ = (s) => document.querySelector(s);
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const fN = (v) => (+v || 0).toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const fR = (v) => "R$ " + fN(v);
 const fP = (v) => ((+v || 0) * 100).toLocaleString("pt-BR", { minimumFractionDigits: 1, maximumFractionDigits: 1 }) + "%";
-const dBR = (s) => s ? s.split("-").reverse().join("/") : "–";
+const dBR = (s) => s ? String(s).slice(0, 10).split("-").reverse().join("/") : "–";
 const toast = (m) => { const t = $("#toast"); t.textContent = m; t.hidden = false; clearTimeout(toast.t); toast.t = setTimeout(() => t.hidden = true, 3200); };
-const S = { emp: "", empresas: [], R: [], hoje: "", vis: "abc", esc: "venc", ver: "c", busca: "", filtro: null, ord: "venc" };
+const S = { emp: "", empresas: [], R: [], hoje: "", vis: "abc", esc: "venc", ver: "c", busca: "", filtro: null, ord: "venc", me: {}, cols: [], cards: {}, marcas: [], mk: {}, excVer: "pendente" };
 const ESC = { venc: "Só vencidos", ano: "Vencidos há +1 ano", todos: "Todo o aberto" };
+const TIPO = { pago: "Já pago (falta baixa)", duplicado: "Duplicidade", indevido: "Não é devido" };
+const TIPO_I = { pago: "✔", duplicado: "⧉", indevido: "✖" };
+const CANAL = { lig: "📞 Ligação", wpp: "💬 WhatsApp", mail: "✉️ E-mail", pres: "🤝 Presencial" };
+const RES = { sem: ["Sem resposta", "Contato"], falou: ["Falou, vai verificar", "Contato"], prom: ["Prometeu pagar", "Promessa"], neg: ["Quer negociar ou parcelar", "Negociando"], cont: ["Contestou / não reconhece", "Negociando"], pago: ["Diz que já pagou (pedir comprovante)", "Pago"], formal: ["Sem acordo: levar aos sócios", "Cobrança formal"] };
 
 function addDias(iso, n) { const d = new Date(iso + "T12:00:00"); d.setDate(d.getDate() + n); return d.toISOString().slice(0, 10); }
+const hojeReal = () => { const d = new Date(); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); };
 const atraso = (r) => Math.max(0, Math.round((new Date(S.hoje + "T12:00:00") - new Date(r.venc + "T12:00:00")) / 864e5));
+const chave = (r) => r.base + "|" + r.cod;
+const marca = (r) => S.mk[chave(r)];
+const fora = (r) => { const m = marca(r); return !!m && m.status !== "recusado"; };
 
 async function iniciar() {
   const { data: { session } } = await sb.auth.getSession();
   if (!session) { location.href = "/vitalagroenegocios/cliente/?volta=/vitalagroenegocios/crc/"; return; }
   $("#sair").onclick = async () => { await sb.auth.signOut(); location.href = "/vitalagroenegocios/cliente/"; };
+  const { data: pf } = await sb.from("perfis").select("nome, papel").eq("user_id", session.user.id).maybeSingle();
+  S.me = { id: session.user.id, nome: (pf && pf.nome) || session.user.email, time: !!pf && ["admin", "equipe"].includes(pf.papel) };
   const { data: em, error } = await sb.rpc("crc_minhas_empresas");
   S.empresas = error ? [] : (em || []).map((x) => typeof x === "string" ? x : Object.values(x)[0]);
   if (!S.empresas.length) { $("#app").innerHTML = `<div class="card"><h2 style="font-size:1.2rem">Contas a receber</h2><p>Esta visão ainda não foi liberada para você. Fale com a Vital.</p></div>`; return; }
@@ -115,13 +142,34 @@ async function trocar(emp) {
   const { data, error } = await sb.rpc("crc_abertos", { p_empresa: emp });
   if (error || !data) { $("#app").innerHTML = `<div class="card"><p class="vn">Não foi possível carregar os títulos: ${esc(error ? error.message : "sem dados")}</p></div>`; return; }
   const v = (s) => +String(s || 0).replace(/\./g, "").replace(",", ".") || 0, d = (s) => { const p = String(s || "").split("/"); return p.length === 3 ? p[2] + "-" + p[1] + "-" + p[0] : ""; };
-  S.R = (data.rows || []).map((r) => ({ emp: r[0] === "H" ? "Health" : "Life", cod: r[3], desc: r[4] || "", ent: r[5] || "(sem cliente)", cat: r[6] || "", conta: r[8] || "", forma: r[9] || "", venc: d(r[10]), emis: d(r[11]), v: v(r[12]), parc: r[13] || "", sit: r[14] || "", nf: r[15] || "" }));
+  S.R = (data.rows || []).map((r) => ({ base: r[0] === "H" ? "H" : "L", emp: r[0] === "H" ? "Health" : "Life", cod: String(r[3] || r[2]), desc: r[4] || "", ent: r[5] || "(sem cliente)", cat: r[6] || "", conta: r[8] || "", forma: r[9] || "", venc: d(r[10]), emis: d(r[11]), v: v(r[12]), parc: r[13] || "", sit: r[14] || "", nf: r[15] || "" }));
   S.hoje = String(data.gerado || data.atualizado || new Date().toISOString()).slice(0, 10);
   $("#sub").textContent = `${emp} · posição de ${dBR(S.hoje)}`;
+  await Promise.all([carregarFunil(), carregarMarcas()]);
   render();
 }
-function base() { return S.R.filter((r) => S.ver === "c" || r.emp === (S.ver === "l" ? "Life" : "Health")); }
-function escopo(R) { const ano = addDias(S.hoje, -365); return R.filter((r) => S.esc === "todos" ? true : S.esc === "ano" ? r.venc < ano : r.venc < S.hoje); }
+async function carregarFunil() {
+  const F = FUNIL[S.emp]; S.cols = []; S.cards = {}; if (!F) return;
+  const [c, k] = await Promise.all([
+    sb.from("cq_colunas").select("id,nome,ordem,concluida").eq("quadro", F).order("ordem"),
+    sb.from("cq_cartoes").select("id,titulo,coluna,prazo,origem_chave,atualizado_em,concluido_em").eq("quadro", F).eq("arquivado", false).eq("origem", "crc")]);
+  S.cols = c.data || [];
+  for (const x of k.data || []) { const ent = String(x.origem_chave || "").split("|").slice(2).join("|"); const a = S.cards[ent]; if (!a || (a.concluido_em && !x.concluido_em) || (!!a.concluido_em === !!x.concluido_em && x.atualizado_em > a.atualizado_em)) S.cards[ent] = x; }
+}
+async function carregarMarcas() {
+  const { data } = await sb.from("crc_marcas").select("*").eq("empresa", S.emp).order("marcado_em", { ascending: false });
+  S.marcas = data || []; S.mk = {}; for (const m of S.marcas) S.mk[m.base + "|" + m.cod] = m;
+}
+const colPor = (pref) => S.cols.find((c) => c.nome.toLowerCase().startsWith(pref.toLowerCase()));
+const colDe = (id) => S.cols.find((c) => c.id === id) || {};
+function etapa(ent) {
+  const k = S.cards[ent]; if (!k) return "";
+  const c = colDe(k.coluna), venc = /^promessa/i.test(c.nome || "") && k.prazo && k.prazo < hojeReal();
+  return `<span class="stg ${c.concluida ? "fim" : venc ? "bad" : ""}" title="${esc(c.nome || "")}${k.prazo ? " · próximo passo " + dBR(k.prazo) : ""}">${esc(c.nome || "–")}${venc ? " · vencida" : ""}</span>`;
+}
+
+function base() { return S.R.filter((r) => (S.ver === "c" || r.emp === (S.ver === "l" ? "Life" : "Health"))); }
+function escopo(R) { const ano = addDias(S.hoje, -365); return R.filter((r) => !fora(r) && (S.esc === "todos" ? true : S.esc === "ano" ? r.venc < ano : r.venc < S.hoje)); }
 function curva(R) {
   const tot = R.reduce((s, r) => s + r.v, 0), m = {}; R.forEach((r) => (m[r.ent] = m[r.ent] || []).push(r));
   let acc = 0;
@@ -131,7 +179,7 @@ function curva(R) {
     const k = {}; a.forEach((r) => { const c = r.v.toFixed(2) + "|" + r.venc + "|" + r.desc; k[c] = (k[c] || 0) + 1; }); const dup = a.filter((r) => k[r.v.toFixed(2) + "|" + r.venc + "|" + r.desc] > 1).length;
     let acao;
     if (ent === "(sem cliente)") acao = "Identificar o cliente e corrigir o cadastro do título";
-    else if (fx[3] >= t * 0.5) acao = "Procurar no extrato: se já recebeu, baixar; se não é devido, pedir aprovação para excluir; se é devido, cobrança formal com os sócios";
+    else if (fx[3] >= t * 0.5) acao = "Procurar no extrato: se já recebeu, marcar como pago; se não é devido, marcar para exclusão; se é devido, cobrança formal com os sócios";
     else if (dup) acao = `Conferir ${dup} títulos iguais (mesmo valor, vencimento e descrição): possível duplicidade`;
     else if (!ven.length) acao = "Lembrar o cliente 3 dias antes do vencimento";
     else if (at > 90) acao = `Cobrança formal: notificar, negociar ou protestar (${at} dias de atraso)`;
@@ -142,59 +190,164 @@ function curva(R) {
 const seg = (k, v, lab) => `<button type="button" data-set="${k}:${v}" aria-pressed="${S[k] === v}">${lab}</button>`;
 
 function render() {
-  const R = base(), sum = (a) => a.reduce((s, r) => s + r.v, 0), ven = R.filter((r) => r.venc < S.hoje), d7 = addDias(S.hoje, 7), d30 = addDias(S.hoje, 30), ano = addDias(S.hoje, -365);
+  const todos = base(), R = todos.filter((r) => !fora(r)), sum = (a) => a.reduce((s, r) => s + r.v, 0), ven = R.filter((r) => r.venc < S.hoje), d7 = addDias(S.hoje, 7), d30 = addDias(S.hoje, 30), ano = addDias(S.hoje, -365);
   const v7 = R.filter((r) => r.venc >= S.hoje && r.venc <= d7), v30 = R.filter((r) => r.venc >= S.hoje && r.venc <= d30), velho = R.filter((r) => r.venc < ano);
   S.K = { ven, v7, v30, velho, tudo: R };
+  const npend = S.marcas.filter((m) => m.status === "pendente").length, fMarc = todos.filter(fora);
   const kp = (k, t, a, sub, cls) => `<button class="kpi ${cls || ""}" data-kpi="${k}" type="button"><span>${t}</span><b>${fR(sum(a))}</b><em>${a.length} títulos${sub ? " · " + sub : ""}</em></button>`;
   let h = `<div class="card"><div class="row" style="justify-content:space-between;margin-bottom:12px">
       <div class="row">${S.empresas.length > 1 ? `<select id="selEmp" class="btn sm">${S.empresas.map((e) => `<option ${e === S.emp ? "selected" : ""}>${esc(e)}</option>`).join("")}</select>` : ""}
       <div class="seg" role="group" aria-label="Empresa">${seg("ver", "c", "Life + Health")}${seg("ver", "l", "Life")}${seg("ver", "h", "Health")}</div></div>
       <span class="note">Clique num número para ver os títulos.</span></div>
-    <div class="kpis">${kp("ven", "Vencido", ven, "", "neg")}${kp("v7", "Vence em 7 dias", v7, "até " + dBR(d7))}${kp("v30", "Vence em 30 dias", v30, "até " + dBR(d30))}${kp("velho", "Vencido há +1 ano", velho, "revisar", "neg")}${kp("tudo", "Total em aberto", R)}</div></div>
+    <div class="kpis">${kp("ven", "Vencido", ven, "", "neg")}${kp("v7", "Vence em 7 dias", v7, "até " + dBR(d7))}${kp("v30", "Vence em 30 dias", v30, "até " + dBR(d30))}${kp("velho", "Vencido há +1 ano", velho, "revisar", "neg")}${kp("tudo", "Total em aberto", R)}</div>
+    ${fMarc.length ? `<p class="note" style="margin-top:8px">${fMarc.length} títulos (${fR(sum(fMarc))}) marcados como pagos, duplicados ou não devidos estão fora destes números até a baixa no GestãoClick.</p>` : ""}</div>
     <div class="card"><div class="row" style="justify-content:space-between;margin-bottom:10px">
-      <div class="seg" role="group" aria-label="Visão">${seg("vis", "abc", "🎯 Curva ABC (80/20)")}${seg("vis", "tit", "📄 Títulos")}</div>
+      <div class="seg" role="group" aria-label="Visão">${seg("vis", "abc", "🎯 Curva ABC (80/20)")}${seg("vis", "tit", "📄 Títulos")}${seg("vis", "exc", "🧹 Baixas e exclusões" + (npend ? ` (${npend})` : ""))}</div>
       <div class="row noprint"><button class="btn sm" id="csv" type="button">⬇ Excel (CSV)</button><button class="btn sm" id="imp" type="button">🖨 Imprimir / PDF</button></div></div>`;
-  h += S.vis === "abc" ? telaABC(R) : telaTit(R);
+  h += S.vis === "abc" ? telaABC(R) : S.vis === "exc" ? telaExc() : telaTit(todos);
   $("#app").innerHTML = h + "</div>";
   ligar();
+  if (S.vis === "tit" && S.filtro && S.filtro.ent && S.cards[S.filtro.ent]) carregarHist(S.cards[S.filtro.ent].id);
+}
+function funilResumo(L) {
+  if (!S.cols.length) return "";
+  const por = {}; L.forEach((x) => { const k = S.cards[x.ent]; if (!k) return; const c = colDe(k.coluna); if (c.concluida) return; (por[c.nome] = por[c.nome] || { n: 0, v: 0 }); por[c.nome].n++; por[c.nome].v += x.t; });
+  const sem = L.filter((x) => x.cls === "A" && !S.cards[x.ent]);
+  return `<div class="funil">${S.cols.filter((c) => !c.concluida).map((c) => `<div><span>${esc(c.nome)}</span><b>${por[c.nome] ? por[c.nome].n : 0}</b><em>${por[c.nome] ? fR(por[c.nome].v) : "–"}</em></div>`).join("")}</div>
+    ${sem.length ? `<p class="note" style="margin:6px 0 0">${sem.length} clientes da classe A ainda sem plano de cobrança: clique no cliente e em <b>Gerar plano de cobrança</b>.</p>` : ""}`;
 }
 function telaABC(R) {
   const { tot, L } = curva(escopo(R)), cl = (k) => L.filter((x) => x.cls === k), st = (k) => cl(k).reduce((s, x) => s + x.t, 0);
   return `<div class="row" style="margin-bottom:8px"><div class="seg" role="group" aria-label="Escopo">${Object.entries(ESC).map(([k, l]) => seg("esc", k, l)).join("")}</div></div>
     <p class="note" style="margin-bottom:8px"><b>${esc(ESC[S.esc])}: ${fR(tot)}</b> em ${L.length} clientes. A classe A (em amarelo) são os poucos clientes que somam 80% do valor: comece por eles.</p>
     <div class="leg" style="margin-bottom:8px"><span><i></i>Classe A: ${cl("A").length} clientes · ${fR(st("A"))} (${fP(st("A") / (tot || 1))})</span><span>Classe B: ${cl("B").length} · ${fR(st("B"))}</span><span>Classe C: ${cl("C").length} · ${fR(st("C"))}</span></div>
-    <div class="tw"><table><thead><tr><th>Classe</th><th>Cliente</th><th class="n">Títulos</th><th class="n">Valor</th><th class="n">% acum.</th><th class="n">Até 30 d</th><th class="n">31–90 d</th><th class="n">91–365 d</th><th class="n">+1 ano</th><th>O que fazer</th></tr></thead><tbody>
-    ${L.map((x, i) => `<tr class="clk ${x.cls === "A" ? "ca" : ""}" data-cli="${i}" title="Ver os títulos"><td><span class="cls">${x.cls}</span></td><td><b>${esc(x.ent)}</b></td><td class="n">${x.n}</td><td class="n"><b>${fN(x.t)}</b></td><td class="n">${fP(x.pc)}</td>${x.fx.map((v) => `<td class="n">${v ? fN(v) : "–"}</td>`).join("")}<td class="acao">${esc(x.acao)}</td></tr>`).join("")}
-    <tr class="tot"><td></td><td>Total</td><td class="n">${L.reduce((s, x) => s + x.n, 0)}</td><td class="n">${fN(tot)}</td><td class="n">100,0%</td>${[0, 1, 2, 3].map((j) => `<td class="n">${fN(L.reduce((s, x) => s + x.fx[j], 0))}</td>`).join("")}<td></td></tr></tbody></table></div>`;
+    ${funilResumo(L)}
+    <div class="tw" style="margin-top:10px"><table><thead><tr><th>Classe</th><th>Cliente</th><th>Cobrança</th><th class="n">Títulos</th><th class="n">Valor</th><th class="n">% acum.</th><th class="n">Até 30 d</th><th class="n">31–90 d</th><th class="n">91–365 d</th><th class="n">+1 ano</th><th>O que fazer</th></tr></thead><tbody>
+    ${L.map((x, i) => `<tr class="clk ${x.cls === "A" ? "ca" : ""}" data-cli="${i}" title="Ver os títulos e o plano de cobrança"><td><span class="cls">${x.cls}</span></td><td><b>${esc(x.ent)}</b></td><td>${etapa(x.ent) || '<span class="note">–</span>'}</td><td class="n">${x.n}</td><td class="n"><b>${fN(x.t)}</b></td><td class="n">${fP(x.pc)}</td>${x.fx.map((v) => `<td class="n">${v ? fN(v) : "–"}</td>`).join("")}<td class="acao">${esc(x.acao)}</td></tr>`).join("")}
+    <tr class="tot"><td></td><td>Total</td><td></td><td class="n">${L.reduce((s, x) => s + x.n, 0)}</td><td class="n">${fN(tot)}</td><td class="n">100,0%</td>${[0, 1, 2, 3].map((j) => `<td class="n">${fN(L.reduce((s, x) => s + x.fx[j], 0))}</td>`).join("")}<td></td></tr></tbody></table></div>`;
 }
-function telaTit(R) {
-  let a = S.filtro ? S.filtro.rows : R; const q = S.busca.trim().toLowerCase();
+function painelPlano(ent) {
+  if (!FUNIL[S.emp] || ent === "(sem cliente)") return "";
+  const k = S.cards[ent], abertos = S.R.filter((r) => r.ent === ent && !fora(r)), tot = abertos.reduce((s, r) => s + r.v, 0);
+  if (!k) return `<div class="plano"><div class="row" style="justify-content:space-between"><div><b>Plano de cobrança</b><div class="note">Nenhum plano para ${esc(ent)} ainda. Ao gerar, o cliente entra no funil de cobrança e cada contato fica registrado no quadro.</div></div>
+    <button class="btn primary" id="gerarPlano" type="button">➕ Gerar plano de cobrança</button></div></div>`;
+  const c = colDe(k.coluna), prom = /^promessa/i.test(c.nome || "");
+  return `<div class="plano"><div class="row" style="justify-content:space-between;align-items:flex-start">
+      <div><b>Plano de cobrança</b> ${etapa(ent)}<div class="note">${abertos.length} títulos em aberto · ${fR(tot)}${k.prazo ? ` · ${prom ? "pagamento prometido para" : "próximo contato"} <b>${dBR(k.prazo)}</b>` : ""}</div></div>
+      <div class="row"><label class="note" for="selEtapa">Etapa</label><select id="selEtapa" class="btn sm">${S.cols.map((x) => `<option value="${x.id}" ${x.id === k.coluna ? "selected" : ""}>${esc(x.nome)}</option>`).join("")}</select>
+      <a class="btn sm" href="/vitalagroenegocios/quadro/?q=${FUNIL[S.emp]}&card=${k.id}" target="_blank" rel="noopener">Abrir no quadro</a></div></div>
+    <form id="fContato" class="contato">
+      <div class="field"><label for="cCanal">Canal</label><select id="cCanal">${Object.entries(CANAL).map(([v, l]) => `<option value="${v}">${l}</option>`).join("")}</select></div>
+      <div class="field"><label for="cRes">Resultado</label><select id="cRes">${Object.entries(RES).map(([v, l]) => `<option value="${v}">${esc(l[0])}</option>`).join("")}</select></div>
+      <div class="field"><label for="cData" id="cDataL">Próximo contato</label><input type="date" id="cData" value="${addDias(hojeReal(), 3)}"></div>
+      <div class="field" style="grid-column:1/-1"><label for="cNota">O que foi conversado</label><input id="cNota" placeholder="Ex.: falei com o financeiro (Ana), vai pagar os 2 boletos de abril"></div>
+      <div><button class="btn primary" type="submit">Registrar contato</button></div></form>
+    <div id="hist" class="hist"><p class="note">Carregando contatos…</p></div></div>`;
+}
+function telaTit(todos) {
+  let a = S.filtro ? S.filtro.rows : todos; const q = S.busca.trim().toLowerCase();
   if (q) a = a.filter((r) => [r.ent, r.desc, r.cod, r.nf, r.forma, r.conta].join(" ").toLowerCase().includes(q));
   const O = { venc: (x, y) => x.venc < y.venc ? -1 : x.venc > y.venc ? 1 : y.v - x.v, vd: (x, y) => y.v - x.v, ent: (x, y) => x.ent.localeCompare(y.ent, "pt") || y.v - x.v };
   a = [...a].sort(O[S.ord]); S.vis_rows = a;
-  return `<div class="row" style="margin-bottom:8px">${S.filtro ? `<span class="btn sm" style="cursor:default;background:var(--ok-bg)">${esc(S.filtro.t)} <button type="button" id="limpa" class="btn sm" style="padding:0 6px;border:0;background:none">✕</button></span>` : ""}
+  const cel = (r) => { const m = marca(r); if (m) return `<span class="mk ${m.status}">${TIPO_I[m.tipo]} ${esc(TIPO[m.tipo])}${m.status !== "pendente" ? " · " + (m.status === "feito" ? "feito" : "recusado") : ""}</span>${m.status === "pendente" && (m.marcado_por === S.me.id || S.me.time) ? ` <button class="lk" type="button" data-desm="${m.id}">desfazer</button>` : ""}`;
+    return `<select class="mksel" data-mk="${esc(chave(r))}" aria-label="Marcar título ${esc(r.cod)}"><option value="">Marcar…</option>${Object.entries(TIPO).map(([v, l]) => `<option value="${v}">${TIPO_I[v]} ${l}</option>`).join("")}</select>`; };
+  return `${S.filtro && S.filtro.ent ? painelPlano(S.filtro.ent) : ""}
+    <div class="row" style="margin-bottom:8px">${S.filtro ? `<span class="btn sm" style="cursor:default;background:var(--ok-bg)">${esc(S.filtro.t)} <button type="button" id="limpa" class="btn sm" style="padding:0 6px;border:0;background:none" aria-label="Limpar filtro">✕</button></span>` : ""}
       <input class="search" id="busca" placeholder="Buscar cliente, descrição, código ou NF" value="${esc(S.busca)}">
       <select id="ord" class="btn sm"><option value="venc" ${S.ord === "venc" ? "selected" : ""}>Vencimento (mais antigo)</option><option value="vd" ${S.ord === "vd" ? "selected" : ""}>Valor (maior)</option><option value="ent" ${S.ord === "ent" ? "selected" : ""}>Cliente (A–Z)</option></select>
       <span class="note"><b>${a.length}</b> títulos · <b>${fR(a.reduce((s, r) => s + r.v, 0))}</b></span></div>
-    <div class="tw"><table><thead><tr><th>Empresa</th><th>Cód.</th><th>Cliente</th><th>Descrição</th><th>Vencimento</th><th class="n">Atraso</th><th class="n">Valor</th><th>NF</th><th>Forma</th></tr></thead><tbody>
-    ${a.slice(0, 400).map((r) => { const at = r.venc < S.hoje ? atraso(r) : 0; return `<tr><td>${r.emp}</td><td>${esc(r.cod)}</td><td>${esc(r.ent)}</td><td style="min-width:220px">${esc(r.desc)}</td><td>${dBR(r.venc)}</td><td class="n ${at ? "vn" : ""}">${at ? at + " d" : "–"}</td><td class="n">${fN(r.v)}</td><td>${esc(r.nf)}</td><td>${esc(r.forma)}</td></tr>`; }).join("")}
-    ${a.length > 400 ? `<tr><td colspan="9" class="note">Mostrando 400 de ${a.length}. Use a busca ou baixe o CSV para ver todos.</td></tr>` : ""}</tbody></table></div>`;
+    <div class="tw"><table><thead><tr><th>Empresa</th><th>Cód.</th><th>Cliente</th><th>Descrição</th><th>Vencimento</th><th class="n">Atraso</th><th class="n">Valor</th><th>NF</th><th>Forma</th><th class="noprint">Já pago / duplicado?</th></tr></thead><tbody>
+    ${a.slice(0, 400).map((r) => { const at = r.venc < S.hoje ? atraso(r) : 0; return `<tr class="${fora(r) ? "riscado" : ""}"><td>${r.emp}</td><td>${esc(r.cod)}</td><td>${esc(r.ent)}</td><td style="min-width:220px">${esc(r.desc)}</td><td>${dBR(r.venc)}</td><td class="n ${at ? "vn" : ""}">${at ? at + " d" : "–"}</td><td class="n">${fN(r.v)}</td><td>${esc(r.nf)}</td><td>${esc(r.forma)}</td><td class="noprint" style="white-space:nowrap">${cel(r)}</td></tr>`; }).join("")}
+    ${a.length > 400 ? `<tr><td colspan="10" class="note">Mostrando 400 de ${a.length}. Use a busca ou baixe o CSV para ver todos.</td></tr>` : ""}</tbody></table></div>`;
+}
+function telaExc() {
+  const L = S.marcas.filter((m) => S.excVer === "todos" || m.status === S.excVer), sum = (a) => a.reduce((s, m) => s + (+m.valor || 0), 0);
+  const tp = (t) => L.filter((m) => m.tipo === t);
+  const pend = S.marcas.filter((m) => m.status === "pendente");
+  return `<div class="row" style="justify-content:space-between;margin-bottom:8px"><div class="seg" role="group" aria-label="Situação">${seg("excVer", "pendente", "A aprovar")}${seg("excVer", "feito", "Feitos")}${seg("excVer", "todos", "Todos")}</div>
+      ${pend.length ? `<button class="btn sm primary noprint" id="envAprov" type="button">📋 Enviar ${pend.length} para aprovação no quadro</button>` : ""}</div>
+    <p class="note" style="margin-bottom:8px">Na aba <b>Títulos</b>, marque o que já foi pago sem baixa, o que está duplicado e o que não é devido. A lista vai para aprovação da Vital; só depois a baixa ou exclusão é feita no GestãoClick.</p>
+    <div class="leg" style="margin-bottom:8px">${Object.keys(TIPO).map((t) => `<span>${TIPO_I[t]} ${TIPO[t]}: ${tp(t).length} · ${fR(sum(tp(t)))}</span>`).join("")}<span><b>Total: ${L.length} · ${fR(sum(L))}</b></span></div>
+    ${L.length ? `<div class="tw"><table><thead><tr><th>Marcação</th><th>Empresa</th><th>Cód.</th><th>Cliente</th><th>Vencimento</th><th class="n">Valor</th><th>Observação</th><th>Marcado por</th><th>Situação</th></tr></thead><tbody>
+    ${L.map((m) => `<tr><td style="white-space:nowrap">${TIPO_I[m.tipo]} ${esc(TIPO[m.tipo])}</td><td>${m.base === "H" ? "Health" : "Life"}</td><td>${esc(m.cod)}</td><td>${esc(m.cliente)}<div class="note">${esc(m.descricao || "")}</div></td><td>${dBR(m.venc)}</td><td class="n">${fN(m.valor)}</td>
+      <td style="min-width:200px">${m.status === "pendente" ? `<input class="obs" data-nota="${m.id}" value="${esc(m.nota || "")}" placeholder="Ex.: pago em 10/05 no Inter">` : esc(m.nota || "")}</td><td class="note">${esc(m.marcado_nome || "")}<br>${dBR(m.marcado_em)}</td>
+      <td style="white-space:nowrap">${m.status === "pendente" ? (S.me.time ? `<button class="btn sm" data-res="${m.id}:feito" type="button">✔ Feito</button> <button class="btn sm" data-res="${m.id}:recusado" type="button">Recusar</button>` : "A aprovar") + ` <button class="lk" type="button" data-desm="${m.id}">desfazer</button>` : m.status === "feito" ? "✔ Feito " + dBR(m.resolvido_em) : "Recusado"}</td></tr>`).join("")}</tbody></table></div>` : `<p class="note">Nada aqui ainda.</p>`}`;
+}
+async function carregarHist(card) {
+  const el = $("#hist"); if (!el) return;
+  const { data } = await sb.from("cq_comentarios").select("nome,texto,em").eq("cartao", card).order("em", { ascending: false }).limit(50);
+  el.innerHTML = (data || []).length ? `<b style="font-size:.9rem">Histórico de contatos</b>${data.map((c) => `<div class="hi"><span class="note">${new Date(c.em).toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short" })} · ${esc(c.nome)}</span><div>${esc(c.texto)}</div></div>`).join("")}` : `<p class="note">Nenhum contato registrado ainda.</p>`;
+}
+async function gerarPlano(ent) {
+  const F = FUNIL[S.emp], c0 = S.cols.find((c) => !c.concluida); if (!F || !c0) return toast("Funil de cobrança não configurado.");
+  const ab = S.R.filter((r) => r.ent === ent && !fora(r)).sort((x, y) => x.venc < y.venc ? -1 : 1), tot = ab.reduce((s, r) => s + r.v, 0);
+  const L = curva(escopo(base())).L.find((x) => x.ent === ent);
+  const { data, error } = await sb.from("cq_cartoes").insert({ quadro: F, coluna: c0.id, titulo: `${ent} · ${fR(tot)}`, descricao: `Plano de cobrança gerado no painel de Contas a receber em ${dBR(hojeReal())}.\n${ab.length} títulos em aberto (${S.emp}), posição de ${dBR(S.hoje)}.\nCada contato registrado no painel aparece aqui nos comentários.`,
+    responsavel: S.me.id, prazo: hojeReal(), prioridade: L && L.cls === "A" ? "alta" : "media", checklist: ab.slice(0, 40).map((r) => ({ t: `${r.emp} ${r.cod} · venc. ${dBR(r.venc)} · ${fR(r.v)} · ${r.desc}`.slice(0, 180), ok: false })), ordem: -Date.now() / 1e6, origem: "crc", origem_chave: `crc|${S.emp}|${ent}` }).select("id").single();
+  if (error) return toast("Não foi possível gerar o plano: " + error.message);
+  await sb.from("cq_comentarios").insert({ cartao: data.id, user_id: S.me.id, nome: S.me.nome, texto: `Plano de cobrança aberto: ${ab.length} títulos, ${fR(tot)}${L ? " · classe " + L.cls : ""}.` });
+  await carregarFunil(); toast("Plano de cobrança criado e enviado ao quadro."); render();
+}
+async function moverCard(k, colId, prazo) {
+  const c = colDe(colId), up = { coluna: colId, concluido_em: c.concluida ? new Date().toISOString() : null };
+  if (prazo !== undefined) up.prazo = prazo;
+  const { error } = await sb.from("cq_cartoes").update(up).eq("id", k.id); if (error) throw error;
+}
+async function registrar(ent) {
+  const k = S.cards[ent]; if (!k) return;
+  const canal = $("#cCanal").value, res = $("#cRes").value, dt = $("#cData").value, nota = $("#cNota").value.trim();
+  if (res === "prom" && !dt) return toast("Informe a data prometida.");
+  const txt = `${CANAL[canal]} · ${RES[res][0]}${res === "prom" ? " para " + dBR(dt) : dt ? " · próximo contato " + dBR(dt) : ""}${nota ? " — " + nota : ""}`;
+  const b = document.querySelector("#fContato button[type=submit]"); b.disabled = true;
+  try {
+    const r1 = await sb.from("cq_comentarios").insert({ cartao: k.id, user_id: S.me.id, nome: S.me.nome, texto: txt }); if (r1.error) throw r1.error;
+    const col = colPor(RES[res][1]) || colDe(k.coluna); await moverCard(k, col.id, dt || null);
+    await carregarFunil(); toast("Contato registrado no quadro."); render();
+  } catch (e) { toast("Não foi possível registrar: " + e.message); b.disabled = false; }
+}
+async function marcar(key, tipo) {
+  const r = S.R.find((x) => chave(x) === key); if (!r) return;
+  const { error } = await sb.from("crc_marcas").upsert({ empresa: S.emp, base: r.base, cod: r.cod, cliente: r.ent, valor: r.v, venc: r.venc || null, descricao: r.desc, tipo, status: "pendente", marcado_por: S.me.id, marcado_nome: S.me.nome, marcado_em: new Date().toISOString(), resolvido_por: null, resolvido_em: null }, { onConflict: "empresa,base,cod" });
+  if (error) return toast("Não foi possível marcar: " + error.message);
+  await carregarMarcas(); toast(`${TIPO[tipo]}: título ${r.cod} foi para a lista de baixas e exclusões.`); render();
+}
+async function enviarAprovacao() {
+  const P = S.marcas.filter((m) => m.status === "pendente"), Q = QUADRO_CRC[S.emp]; if (!P.length || !Q) return;
+  const { data: cols } = await sb.from("cq_colunas").select("id,ordem,concluida,referencia").eq("quadro", Q).order("ordem");
+  const col = (cols || []).find((c) => !c.concluida && !c.referencia); if (!col) return toast("Quadro sem coluna A fazer.");
+  const tot = P.reduce((s, m) => s + (+m.valor || 0), 0), cnt = (t) => P.filter((m) => m.tipo === t).length;
+  const { error } = await sb.from("cq_cartoes").insert({ quadro: Q, coluna: col.id, titulo: `Aprovar baixas e exclusões do CRC · ${P.length} títulos · ${fR(tot)}`,
+    descricao: `Lista marcada por ${S.me.nome} no painel de Contas a receber (${S.emp}) em ${dBR(hojeReal())}: ${cnt("pago")} já pagos sem baixa, ${cnt("duplicado")} duplicidades e ${cnt("indevido")} não devidos.\nConferir com a Vital e só então baixar ou excluir no GestãoClick. Depois, marcar cada título como Feito no painel (aba Baixas e exclusões).`,
+    responsavel: APROVA[S.emp] || null, participantes: [S.me.id], prazo: addDias(hojeReal(), 2), prioridade: "alta", ordem: -Date.now() / 1e6, origem: "crc",
+    checklist: P.slice(0, 80).map((m) => ({ t: `[${TIPO[m.tipo]}] ${m.base === "H" ? "Health" : "Life"} ${m.cod} · ${m.cliente} · venc. ${dBR(m.venc)} · ${fR(m.valor)}${m.nota ? " — " + m.nota : ""}`.slice(0, 200), ok: false })) });
+  if (error) return toast("Não foi possível enviar: " + error.message);
+  toast("Lista enviada para aprovação no quadro CRC.");
 }
 function ligar() {
   document.querySelectorAll("[data-set]").forEach((b) => b.onclick = () => { const [k, v] = b.dataset.set.split(":"); S[k] = v; if (k === "vis" && v === "abc") S.filtro = null; render(); });
   document.querySelectorAll("[data-kpi]").forEach((b) => b.onclick = () => { const k = b.dataset.kpi, nomes = { ven: "Vencidos", v7: "Vencem em 7 dias", v30: "Vencem em 30 dias", velho: "Vencidos há +1 ano", tudo: "Todo o aberto" }; S.filtro = k === "tudo" ? null : { t: nomes[k], rows: S.K[k] }; S.vis = "tit"; S.busca = ""; render(); });
-  document.querySelectorAll("[data-cli]").forEach((tr) => tr.onclick = () => { const x = curva(escopo(base())).L[+tr.dataset.cli]; S.filtro = { t: x.ent + " · " + ESC[S.esc].toLowerCase(), rows: x.a }; S.vis = "tit"; S.busca = ""; S.ord = "venc"; render(); });
+  document.querySelectorAll("[data-cli]").forEach((tr) => tr.onclick = () => { const x = curva(escopo(base())).L[+tr.dataset.cli]; S.filtro = { t: x.ent, ent: x.ent, rows: S.R.filter((r) => r.ent === x.ent) }; S.vis = "tit"; S.busca = ""; S.ord = "venc"; render(); window.scrollTo({ top: 0 }); });
   const se = $("#selEmp"); if (se) se.onchange = () => trocar(se.value);
   const bu = $("#busca"); if (bu) bu.oninput = () => { S.busca = bu.value; const p = bu.selectionStart; render(); const n = $("#busca"); n.focus(); n.setSelectionRange(p, p); };
   const o = $("#ord"); if (o) o.onchange = () => { S.ord = o.value; render(); };
   const l = $("#limpa"); if (l) l.onclick = () => { S.filtro = null; render(); };
+  const g = $("#gerarPlano"); if (g) g.onclick = () => { g.disabled = true; gerarPlano(S.filtro.ent); };
+  const et = $("#selEtapa"); if (et) et.onchange = async () => { try { await moverCard(S.cards[S.filtro.ent], et.value); await sb.from("cq_comentarios").insert({ cartao: S.cards[S.filtro.ent].id, user_id: S.me.id, nome: S.me.nome, texto: "Etapa: " + colDe(et.value).nome }); await carregarFunil(); render(); toast("Etapa atualizada no quadro."); } catch (e) { toast(e.message); } };
+  const cr = $("#cRes"); if (cr) cr.onchange = () => { $("#cDataL").textContent = cr.value === "prom" ? "Data prometida" : "Próximo contato"; };
+  const fc = $("#fContato"); if (fc) fc.onsubmit = (e) => { e.preventDefault(); registrar(S.filtro.ent); };
+  document.querySelectorAll("[data-mk]").forEach((s) => s.onchange = () => { if (s.value) marcar(s.dataset.mk, s.value); });
+  document.querySelectorAll("[data-desm]").forEach((b) => b.onclick = async () => { const { error } = await sb.from("crc_marcas").delete().eq("id", b.dataset.desm); if (error) return toast(error.message); await carregarMarcas(); render(); });
+  document.querySelectorAll("[data-nota]").forEach((i) => i.onchange = async () => { const { error } = await sb.from("crc_marcas").update({ nota: i.value.trim() }).eq("id", i.dataset.nota); if (error) return toast(error.message); const m = S.marcas.find((x) => String(x.id) === i.dataset.nota); if (m) m.nota = i.value.trim(); toast("Observação salva."); });
+  document.querySelectorAll("[data-res]").forEach((b) => b.onclick = async () => { const [id, st] = b.dataset.res.split(":"); const { error } = await sb.from("crc_marcas").update({ status: st, resolvido_por: S.me.id, resolvido_em: new Date().toISOString() }).eq("id", id); if (error) return toast(error.message); await carregarMarcas(); render(); });
+  const ea = $("#envAprov"); if (ea) ea.onclick = () => { ea.disabled = true; enviarAprovacao(); };
   $("#imp").onclick = () => window.print();
   $("#csv").onclick = baixarCSV;
 }
 function baixarCSV() {
   const n = (v) => (+v || 0).toFixed(2).replace(".", ","); let rows, nome;
-  if (S.vis === "abc") { const { L } = curva(escopo(base())); nome = `Curva ABC CRC ${S.emp} ${ESC[S.esc]}`; rows = [["Classe", "Cliente", "Títulos", "Valor", "% acumulado", "Até 30 dias", "31-90 dias", "91-365 dias", "Mais de 1 ano", "O que fazer"], ...L.map((x) => [x.cls, x.ent, x.n, n(x.t), n(x.pc * 100), ...x.fx.map(n), x.acao])]; }
-  else { nome = `Títulos a receber ${S.emp}`; rows = [["Empresa", "Código", "Cliente", "Descrição", "Vencimento", "Dias de atraso", "Valor", "NF", "Forma", "Conta"], ...(S.vis_rows || []).map((r) => [r.emp, r.cod, r.ent, r.desc, dBR(r.venc), r.venc < S.hoje ? atraso(r) : 0, n(r.v), r.nf, r.forma, r.conta])]; }
+  if (S.vis === "abc") { const { L } = curva(escopo(base())); nome = `Curva ABC CRC ${S.emp} ${ESC[S.esc]}`; rows = [["Classe", "Cliente", "Etapa da cobrança", "Títulos", "Valor", "% acumulado", "Até 30 dias", "31-90 dias", "91-365 dias", "Mais de 1 ano", "O que fazer"], ...L.map((x) => [x.cls, x.ent, S.cards[x.ent] ? colDe(S.cards[x.ent].coluna).nome : "", x.n, n(x.t), n(x.pc * 100), ...x.fx.map(n), x.acao])]; }
+  else if (S.vis === "exc") { nome = `Baixas e exclusões CRC ${S.emp}`; rows = [["Marcação", "Empresa", "Código", "Cliente", "Descrição", "Vencimento", "Valor", "Observação", "Marcado por", "Marcado em", "Situação"], ...S.marcas.filter((m) => S.excVer === "todos" || m.status === S.excVer).map((m) => [TIPO[m.tipo], m.base === "H" ? "Health" : "Life", m.cod, m.cliente, m.descricao, dBR(m.venc), n(m.valor), m.nota, m.marcado_nome, dBR(m.marcado_em), m.status])]; }
+  else { nome = `Títulos a receber ${S.emp}`; rows = [["Empresa", "Código", "Cliente", "Descrição", "Vencimento", "Dias de atraso", "Valor", "NF", "Forma", "Conta", "Marcação"], ...(S.vis_rows || []).map((r) => [r.emp, r.cod, r.ent, r.desc, dBR(r.venc), r.venc < S.hoje ? atraso(r) : 0, n(r.v), r.nf, r.forma, r.conta, marca(r) ? TIPO[marca(r).tipo] : ""])]; }
   const s = "﻿" + rows.map((r) => r.map((v) => `"${String(v ?? "").replace(/"/g, '""')}"`).join(";")).join("\r\n");
   const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([s], { type: "text/csv" })); a.download = nome + ".csv"; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
 }

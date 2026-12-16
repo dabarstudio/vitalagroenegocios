@@ -1573,6 +1573,7 @@ async function carregarF(forcar){
   F.baixas = bx.map(b=>({...b, valor:b.valor==null?null:+b.valor}));
   F.orc = oc.map(o=>({...o, valor:+o.valor})); F.orcm = new Map(F.orc.map(o=>[o.categoria+"|"+o.mes.slice(0,10), o.valor]));
   try { F.clientes = await todos("cad_clientes","id,nome,situacao"); } catch { F.clientes = []; }
+  try { await sb.rpc("fin_receber_gerar", {}); } catch {}
   try { await carregaRec(true); } catch { F.rec = F.rec || []; }
   try { F.rfix = (await todos("fin_receitas_fixas")).map(x=>({...x, valor:+x.valor})); } catch { F.rfix = F.rfix || []; }
   F.pessoas = pe.map(p=>({...p, valor_fixo:p.valor_fixo==null?null:+p.valor_fixo, valor_hora:p.valor_hora==null?null:+p.valor_hora, percentual_padrao:p.percentual_padrao==null?null:+p.percentual_padrao}));
@@ -1756,6 +1757,12 @@ function contaSocio(socio, ate){
 const mesAtual = () => hoje().slice(0,7)+"-01";
 const rfVigente = (x, m) => { m=m||mesAtual(); return x.ativo && x.inicio<=m && (!x.fim || x.fim>=m); };
 const rfDoProjeto = nome => (F.rfix||[]).filter(x=>chave(x.projeto)===chave(nome)).sort((a,b)=>b.inicio.localeCompare(a.inicio));
+const avulsosDe = nome => (F.rec||[]).filter(x=>x.tipo==="avulso" && chave(x.projeto)===chave(nome)).sort((a,b)=>(a.vencimento||"").localeCompare(b.vencimento||""));
+const avAberto = nome => { const l=avulsosDe(nome).filter(x=>x.situacao==="aberto"); return {n:l.length, v:r2(l.reduce((a,x)=>a+x.valor,0))}; };
+function parcelasAvulso(o){ const n=Math.max(1,Math.min(24,+o.n||1)), parc=Math.floor(o.tot/n*100)/100;
+  return Array.from({length:n},(_,i)=>{ const m0=mesMais(o.v1.slice(0,7)+"-01",i), ult=new Date(+m0.slice(0,4),+m0.slice(5,7),0).getDate(), vf=m0.slice(0,8)+String(Math.min(+o.v1.slice(8),ult)).padStart(2,"0");
+    return {cliente:o.cli, projeto:o.projeto||null, servico:o.cat||null, descricao:o.desc, tipo:"avulso", parcela:n>1?`${i+1}/${n}`:null,
+      competencia:vf.slice(0,7)+"-01", vencimento:vf, valor:i===n-1?r2(o.tot-parc*(n-1)):parc, obs:o.obs||null, origem:"manual"}; }); }
 const honMensal = nome => r2(rfDoProjeto(nome).filter(x=>rfVigente(x)).reduce((a,x)=>a+x.valor,0));
 function linhaRF(x, i, catsRec){ const enc = x.fim && x.fim<mesAtual();
   return `<div class="rfl" style="display:grid;gap:8px;border:1px solid rgba(0,0,0,.12);border-radius:12px;padding:10px 12px" data-rfi="${i}" ${x.id?`data-rfid="${x.id}"`:""}>
@@ -2257,42 +2264,42 @@ function fProjetos(){
   const desde = new Date(Date.now()-365*864e5).toISOString().slice(0,10);
   const rec={}; F.partes.forEach(p=>{ if (tipoDRE(p)!=="receita"||!p.projeto) return; const t=F.txm.get(p.transacao); if (!t||t.data<desde) return; const k=chave(p.projeto); rec[k]=(rec[k]||0)+p.valor; });
   const semDef = p => !regrasDe(p.nome).length && !p.sem_comissao;
-  const lista = F.projetos.filter(p=> (f.sit==="todos" || (f.sit==="ativos")===!!p.ativo)
+  const lista = F.projetos.filter(p=> p.ativo
      && (!f.sem || semDef(p)) && (!f.pend || regrasDe(p.nome).some(r=>!r.confirmada)) && servOk(p, f.serv)
      && (!f.com || (f.com==="-" ? semDef(p) : f.com==="0" ? (p.sem_comissao && !regrasDe(p.nome).length) : regrasDe(p.nome).some(r=>r.socio===f.com)))
      && (!b || chave([p.nome, cliNomeF(p.cliente), SERVF[p.servico]||"", regrasDe(p.nome).map(r=>r.socio).join(" ")].join(" ")).includes(b)));
-  const chaveOrd = { nome:p=>chave(p.nome), servico:p=>p.servico?chave(SERVF[p.servico]):"\uffff", com:p=>{ const rs=regrasDe(p.nome); return rs.length?chave(rs.map(r=>r.socio).sort().join(" ")):p.sem_comissao?"\ufffe":"\uffff"; }, rec:p=>rec[chave(p.nome)]||0, hon:p=>honMensal(p.nome), ativo:p=>p.ativo?0:1 }[f.ord];
-  lista.sort((a,b)=>{ const x=chaveOrd(a), y=chaveOrd(b); const r = typeof x==="number" ? x-y : x.localeCompare(y,"pt-BR"); return (r||chave(a.nome).localeCompare(chave(b.nome),"pt-BR"))*(["rec","hon"].includes(f.ord)?-f.dir:f.dir); });
+  const chaveOrd = { nome:p=>chave(p.nome), servico:p=>p.servico?chave(SERVF[p.servico]):"\uffff", com:p=>{ const rs=regrasDe(p.nome); return rs.length?chave(rs.map(r=>r.socio).sort().join(" ")):p.sem_comissao?"\ufffe":"\uffff"; }, rec:p=>rec[chave(p.nome)]||0, hon:p=>honMensal(p.nome), avu:p=>avAberto(p.nome).v, ativo:p=>p.ativo?0:1 }[f.ord];
+  lista.sort((a,b)=>{ const x=chaveOrd(a), y=chaveOrd(b); const r = typeof x==="number" ? x-y : x.localeCompare(y,"pt-BR"); return (r||chave(a.nome).localeCompare(chave(b.nome),"pt-BR"))*(["rec","hon","avu"].includes(f.ord)?-f.dir:f.dir); });
   [...f.sel].forEach(n=>{ if (!F.projm.has(chave(n))) f.sel.delete(n); });
   const nSel=f.sel.size, todosSel = lista.length && lista.every(p=>f.sel.has(p.nome));
-  const th = (k, rot, cls) => `<th class="${cls||""}"><button type="button" class="thsort" data-ford="${k}" aria-label="Ordenar por ${rot}">${rot} <span aria-hidden="true">${f.ord===k?(f.dir>0?(["rec","hon"].includes(k)?"▼":"▲ A→Z"):(["rec","hon"].includes(k)?"▲":"▼ Z→A")):"↕"}</span></button></th>`;
+  const th = (k, rot, cls) => `<th class="${cls||""}"><button type="button" class="thsort" data-ford="${k}" aria-label="Ordenar por ${rot}">${rot} <span aria-hidden="true">${f.ord===k?(f.dir>0?(["rec","hon","avu"].includes(k)?"▼":"▲ A→Z"):(["rec","hon","avu"].includes(k)?"▲":"▼ Z→A")):"↕"}</span></button></th>`;
   const ativos=F.projetos.filter(p=>p.ativo), nSem=ativos.filter(semDef).length, nPend=F.projetos.filter(p=>regrasDe(p.nome).some(r=>!r.confirmada)).length;
   c.innerHTML = `<div class="card stack" style="padding:12px 14px">
       <p class="note2" style="margin:0"><b>Padrão da Vital:</b> serviços contábeis recorrentes comissionam só a Bruna; o George é comissionado em societário, declarações e regularizações; assessorias, caso a caso. Um projeto pode ter vários comissionados (sócios ou colaboradores).</p>
       <div class="qbar"><div class="field"><label for="pjB">Buscar</label><input id="pjB" type="search" value="${esc(f.busca)}" placeholder="Cliente, projeto ou comissionado"></div>
-        <div class="field"><label for="pjS">Situação</label><select id="pjS">${[["ativos","Ativos"],["inativos","Inativos"],["todos","Todos"]].map(([k,l])=>`<option value="${k}" ${f.sit===k?"selected":""}>${l}</option>`).join("")}</select></div>
         <div class="field"><label for="pjCm">Comissionado</label><select id="pjCm"><option value="">Todos</option>${F.pessoas.map(x=>`<option ${f.com===x.nome?"selected":""}>${esc(x.nome)}</option>`).join("")}<option value="-" ${f.com==="-"?"selected":""}>Sem definir</option><option value="0" ${f.com==="0"?"selected":""}>Ninguém comissiona</option></select></div>
         <div class="field"><label for="pjT">Serviço</label><select id="pjT"><option value="">Todos</option>${opServ(f.serv, true)}<option value="-" ${f.serv==="-"?"selected":""}>A definir</option></select></div>
         <div class="stack" style="gap:4px;align-self:center"><label class="chk"><input type="checkbox" id="pjSem" ${f.sem?"checked":""}><span>Sem comissionado definido (${nSem})</span></label>
           <label class="chk"><input type="checkbox" id="pjPend" ${f.pend?"checked":""}><span>Critério a confirmar (${nPend})</span></label></div></div>
-      <div class="row" style="justify-content:space-between;gap:8px;flex-wrap:wrap"><span class="note2">${lista.length} de ${F.projetos.length} projetos · ${ativos.length} ativos · <b>carteira fixa ${brl2(r2(F.projetos.reduce((a,p)=>a+honMensal(p.nome),0)))}/mês</b> (${(F.rfix||[]).filter(x=>rfVigente(x)).length} contratos)</span><button class="btn sm primary" id="pjNovo">+ Novo projeto / cliente</button></div></div>
+      <div class="row" style="justify-content:space-between;gap:8px;flex-wrap:wrap"><span class="note2">${lista.length} de ${ativos.length} projetos ativos · ${F.projetos.length-ativos.length} inativos ficam ocultos (para reativar, mude o cliente para ativo em Clientes) · <b>carteira fixa ${brl2(r2(F.projetos.reduce((a,p)=>a+honMensal(p.nome),0)))}/mês</b> (${(F.rfix||[]).filter(x=>rfVigente(x)).length} contratos)</span><button class="btn sm primary" id="pjNovo">+ Novo projeto / cliente</button></div></div>
     ${nSel?`<div class="card lotebar" role="region" aria-label="Edição em lote"><b>${nSel} selecionado(s)</b>
       <button class="btn sm primary" id="ltCom">Aplicar comissionados…</button>
       <span class="row" style="gap:4px"><select id="ltSv" aria-label="Serviço para os selecionados"><option value="">Definir serviço…</option>${opServ("")}<option value="-">A definir</option></select><button class="btn sm" id="ltSvOk">Aplicar</button></span>
-      <button class="btn sm" id="ltAt">Ativar</button><button class="btn sm" id="ltIn">Inativar</button>
+      <button class="btn sm" id="ltIn">Inativar</button>
       <button class="btn sm" id="ltCf">Confirmar critérios</button><button class="btn sm" id="ltZ">Ninguém comissiona</button>
       <button class="btn sm ghost" id="ltLimpa">Limpar seleção</button></div>`:""}
-    ${lista.length?`<div class="tablewrap"><table><thead><tr><th><input type="checkbox" id="ltTodos" ${todosSel?"checked":""} aria-label="Selecionar todos os ${lista.length} da lista" title="Selecionar todos da lista"></th>${th("ativo","Ativo")}${th("nome","Projeto / cliente")}${th("servico","Serviço")}${th("com","Comissionados")}${th("hon","Honorário mensal","num")}${th("rec","Recebido 12 meses","num")}<th></th></tr></thead><tbody>
+    ${lista.length?`<div class="tablewrap"><table><thead><tr><th><input type="checkbox" id="ltTodos" ${todosSel?"checked":""} aria-label="Selecionar todos os ${lista.length} da lista" title="Selecionar todos da lista"></th>${th("ativo","Ativo")}${th("nome","Projeto / cliente")}${th("servico","Serviço")}${th("com","Comissionados")}${th("hon","Recorrente / mês","num")}${th("avu","Avulsos a receber","num")}${th("rec","Recebido 12 meses","num")}<th></th></tr></thead><tbody>
       ${lista.map(p=>{ const rs=regrasDe(p.nome); const pad=(PADRAO[p.servico]||[]);
         return `<tr class="${f.sel.has(p.nome)?"lsel":""}"><td><input type="checkbox" data-fsel="${esc(p.nome)}" ${f.sel.has(p.nome)?"checked":""} aria-label="Selecionar ${esc(p.nome)}"></td><td><input type="checkbox" data-fpa="${esc(p.nome)}" ${p.ativo?"checked":""} aria-label="Projeto ativo"></td>
         <td style="white-space:normal"><b>${esc(p.nome)}</b>${p.cliente&&cliNomeF(p.cliente)&&chave(cliNomeF(p.cliente))!==chave(p.nome)?`<br><span class="note2">${esc(cliNomeF(p.cliente))}</span>`:""}</td>
         <td>${p.servico?esc(SERVF[p.servico]):`<span class="note2">a definir</span>`}</td>
         <td style="white-space:normal">${rs.length?rs.map(chipRegra).join(" "):p.sem_comissao?`<span class="note2">ninguém comissiona</span>`:`<span class="qd warn">definir</span>${pad.length?` <span class="note2">padrão: ${pad.join(", ")}</span>`:""}`}</td>
         <td class="num">${(()=>{ const h=honMensal(p.nome), l=rfDoProjeto(p.nome); return h?`<b>${brl2(h)}</b>${l.some(x=>rfVigente(x)&&!x.confirmada)?` <span class="qd warn" title="Valor montado pelo histórico, ainda não confirmado">conferir</span>`:""}`:l.length?`<span class="note2">encerrado</span>`:"–"; })()}</td>
+        <td class="num">${(()=>{ const a=avAberto(p.nome); return a.n?`${brl2(a.v)}<br><span class="note2">${a.n} parcela(s)</span>`:"–"; })()}</td>
         <td class="num">${rec[chave(p.nome)]?brl0(rec[chave(p.nome)]):"–"}</td>
         <td><button class="btn sm ghost" data-fpe="${esc(p.nome)}">Editar</button></td></tr>`; }).join("")}</tbody></table></div>`:`<div class="card empty">Nenhum projeto com esse filtro.</div>`}`;
   let tm; $("#pjB").oninput=e=>{ clearTimeout(tm); tm=setTimeout(()=>{ f.busca=e.target.value; fProjetos(); const i=$("#pjB"); i.focus(); i.setSelectionRange(i.value.length,i.value.length); },300); };
-  $("#pjS").onchange=e=>{ f.sit=e.target.value; fProjetos(); }; $("#pjT").onchange=e=>{ f.serv=e.target.value; fProjetos(); };
+  $("#pjT").onchange=e=>{ f.serv=e.target.value; fProjetos(); };
   $("#pjSem").onchange=e=>{ f.sem=e.target.checked; fProjetos(); }; $("#pjPend").onchange=e=>{ f.pend=e.target.checked; fProjetos(); };
   $("#pjCm").onchange=e=>{ f.com=e.target.value; fProjetos(); };
   c.querySelectorAll("[data-ford]").forEach(b=>b.onclick=()=>{ if (f.ord===b.dataset.ford) f.dir=-f.dir; else { f.ord=b.dataset.ford; f.dir=1; } fProjetos(); });
@@ -2301,7 +2308,6 @@ function fProjetos(){
   if (nSel) { const nomes=[...f.sel];
     const upd = async (d, msg) => { const r=await sb.from("fin_projetos").update(d).in("nome",nomes); if (r.error) { toast(r.error.message); return; } await carregarF(true); toast(msg); fProjetos(); };
     $("#ltLimpa").onclick=()=>{ f.sel.clear(); fProjetos(); };
-    $("#ltAt").onclick=()=>upd({ativo:true}, `${nSel} projeto(s) ativados.`);
     $("#ltIn").onclick=()=>upd({ativo:false}, `${nSel} projeto(s) inativados.`);
     $("#ltSvOk").onclick=()=>{ const v=$("#ltSv").value; if (!v) { toast("Escolha o serviço."); return; } upd({servico:v==="-"?null:v}, `Serviço aplicado a ${nSel} projeto(s).`); };
     $("#ltZ").onclick=async()=>{ if (nomes.some(n=>regrasDe(n).length) && !await pergunta("Os selecionados que têm comissionados vão perdê-los. Continuar?")) return;
@@ -2367,7 +2373,7 @@ function dlgProjetoFin(p, nomeNovo){
   const clis = (F.clientes||[]).slice().sort((a,b)=>a.nome.localeCompare(b.nome,"pt-BR"));
   abrirLargo(`<h3 style="margin:0">${novo?"Novo projeto / cliente":"Projeto / cliente · "+esc(p.nome)}</h3>
     <div class="grid2"><div class="field"><label for="pjN">Nome do projeto (igual ao usado nos lançamentos)</label><input id="pjN" required value="${esc(p.nome)}"></div>
-      <div class="field"><label for="pjC">Cliente no cadastro</label><select id="pjC"><option value="">— sem vínculo —</option><option value="+novo">＋ Criar no cadastro com o nome do projeto</option>${clis.map(x=>`<option value="${x.id}" ${x.id===p.cliente||(!p.cliente&&p.nome&&chave(x.nome)===chave(p.nome))?"selected":""}>${esc(x.nome)}${x.situacao!=="ativo"?" ("+x.situacao+")":""}</option>`).join("")}</select></div></div>
+      <div class="field"><label for="pjC">Cliente no cadastro</label><select id="pjC"><option value="">— sem vínculo —</option><option value="+novo" ${novo&&!(F.clientes||[]).some(c=>chave(c.nome)===chave(p.nome))?"selected":""}>＋ Criar no cadastro com o nome do projeto</option>${clis.map(x=>`<option value="${x.id}" ${x.id===p.cliente||(!p.cliente&&p.nome&&chave(x.nome)===chave(p.nome))?"selected":""}>${esc(x.nome)}${x.situacao!=="ativo"?" ("+x.situacao+")":""}</option>`).join("")}</select></div></div>
     <div class="grid2"><div class="field"><label for="pjSv">Tipo de serviço</label><select id="pjSv"><option value="">A definir</option>${opServ(p.servico)}</select></div>
       <div class="stack" style="gap:6px;align-self:end"><label class="chk"><input type="checkbox" id="pjA" ${p.ativo?"checked":""}><span>Projeto ativo</span></label>
         <span class="note2">Acompanha a situação do cliente no cadastro (aba Clientes), nos dois sentidos.</span>
@@ -2376,6 +2382,10 @@ function dlgProjetoFin(p, nomeNovo){
     <p class="note2" style="margin:0">Base do Contas a receber: em cada mês vigente vira um título a receber. Encerrar todos os contratos inativa o cliente, e inativar o cliente encerra os contratos.</p>
     <div id="pjRF" class="stack" style="gap:8px"></div>
     <div><button type="button" class="btn sm" id="pjRfMais">+ Adicionar contrato fixo</button></div>
+    <div class="row" style="justify-content:space-between;gap:8px;flex-wrap:wrap"><b>Serviços avulsos</b><span class="note2">ITR, IRPF, abertura, regularização… cada parcela vira uma conta a receber</span></div>
+    ${(()=>{ const l=novo?[]:avulsosDe(p.nome); return l.length?`<div class="tablewrap"><table><thead><tr><th>Serviço</th><th>Vencimento</th><th class="num">Valor</th><th>Situação</th></tr></thead><tbody>${l.map(x=>{ const st=REC_ST[stRec(x)]; return `<tr><td>${esc(x.descricao||x.servico||"")}${x.parcela?` <span class="note2">${esc(x.parcela)}</span>`:""}</td><td>${x.vencimento?fmtD(x.vencimento):"–"}</td><td class="num">${brl2(x.valor)}</td><td><span class="qd ${st[1]}">${st[0]}</span></td></tr>`; }).join("")}</tbody></table></div>`:""; })()}
+    <div id="pjAV" class="stack" style="gap:8px"></div>
+    <div><button type="button" class="btn sm" id="pjAvMais">+ Lançar serviço avulso</button></div>
     <div class="row" style="justify-content:space-between;gap:8px;flex-wrap:wrap"><b>Comissionados</b><span class="note2" id="pjPad"></span></div>
     <p class="note2" style="margin:0">Em cada linha: quem recebe, como, o percentual (ou o valor total e as parcelas), a base, o imposto descontado quando a base é o líquido, e desde quando vale.</p>
     <div id="pjR" class="stack" style="gap:8px">${html()}</div>
@@ -2398,6 +2408,10 @@ function dlgProjetoFin(p, nomeNovo){
       const reg = {projeto:nome, categoria:c.categoria, valor:c.valor, dia:c.dia, inicio:c.inicio, fim:c.fim, obs:c.obs, confirmada:c.confirmada, ativo:!(c.fim && c.fim<mesAtual()), atualizado_em:new Date().toISOString()};
       const r = c.id ? await sb.from("fin_receitas_fixas").update(reg).eq("id",c.id) : await sb.from("fin_receitas_fixas").insert({...reg, cliente:cliNome, origem:"manual"});
       if (r.error) throw r.error; }
+    const avs = [...document.querySelectorAll("#pjAV .avl")].map(row=>{ const g=k=>row.querySelector(`[data-a=${k}]`);
+      return {desc:g("desc").value.trim(), cat:g("cat").value, tot:+g("tot").value.replace(/[R$\s.]/g,"").replace(",","."), n:+g("n").value||1, v1:g("v1").value}; }).filter(a=>a.desc||a.tot);
+    for (const a of avs) { if (!a.desc || !(a.tot>0) || !a.v1) throw new Error("serviço avulso: informe serviço, valor e 1º vencimento");
+      const r=await sb.from("fin_receber").insert(parcelasAvulso({...a, cli:cliNome, projeto:nome})); if (r.error) throw r.error; }
     if (typeof Q!=="undefined") Q.ok=false; if (typeof recarregarClientes==="function") recarregarClientes();
     await carregarF(true); toast("Projeto salvo."); desenhaF(); });
   const pad = () => { const ps=(PADRAO[$("#pjSv").value]||[]).filter(n=>F.pessoas.some(x=>x.nome===n&&x.ativo)); const ja=ler().map(r=>r.socio);
@@ -2425,6 +2439,13 @@ function dlgProjetoFin(p, nomeNovo){
   const sincAtivo = () => { const l=lerRF(); if (l.length && !abertos(l).length && $("#pjA").checked) { $("#pjA").checked=false; toast("Sem contrato fixo aberto: o cliente ficou marcado como inativo. Desmarque se ele seguir com serviços avulsos."); } };
   $("#pjA").addEventListener("change", ()=>{ if ($("#pjA").checked) return; rf=lerRF(); if (!abertos(rf).length) return;
     rf.forEach(c=>{ if (!c.fim || c.fim>=mesAtual()) c.fim = mesAtual(); }); desRF(); toast("Contratos fixos encerrados neste mês."); });
+  $("#pjAvMais").onclick=()=>{ const d=document.createElement("div"); d.className="avl"; d.style.cssText="display:grid;gap:8px 10px;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));border:1px solid rgba(0,0,0,.12);border-radius:12px;padding:10px 12px";
+    d.innerHTML=`<div class="field"><label>Serviço</label><input data-a="desc" maxlength="200" placeholder="Ex.: ITR 2026"></div>
+      <div class="field"><label>Categoria de receita</label><select data-a="cat">${catsRec.map(n=>`<option>${esc(n)}</option>`).join("")}</select></div>
+      <div class="field"><label>Valor total</label><input data-a="tot" inputmode="decimal"></div>
+      <div class="field"><label>Parcelas</label><input data-a="n" type="number" min="1" max="24" value="1"></div>
+      <div class="field"><label>1º vencimento</label><input data-a="v1" type="date" value="${addDias(hoje(),10)}"></div>`;
+    $("#pjAV").appendChild(d); d.querySelector("[data-a=desc]").focus(); };
   $("#pjRfMais").onclick=()=>{ rf=lerRF(); rf.push({categoria:catsRec[0], dia:10, inicio:mesAtual(), confirmada:true}); desRF(); };
   desRF();
   $("#pjMais").onclick=()=>{ rs=ler(); rs.push({tipo:"percentual", base:"liquida", imposto:6, inicio:iniC(), confirmada:true}); redesenha(); };

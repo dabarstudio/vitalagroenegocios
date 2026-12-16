@@ -1833,7 +1833,7 @@ async function fReceber(){
       ${L.length?`<div class="tablewrap"><table><thead><tr><th>Cliente</th><th>Serviço</th><th>Vencimento</th><th class="num">Valor</th><th>Situação</th><th>Recebimento</th><th></th></tr></thead><tbody>
       ${L.map(x=>`<tr class="clk" data-rce="${x.id}"><td style="white-space:normal"><b>${esc(x.cliente)}</b>${x.obs?`<br><span class="note2">${esc(x.obs)}</span>`:""}</td><td>${esc(x.servico||"–")}</td>
         <td>${x.vencimento?fmtD(x.vencimento):"–"}${stRec(x)==="vencido"?`<br><span class="note2">${diasAtraso(x)} dia(s) de atraso</span>`:""}</td><td class="num"><b>${brl2(x.valor)}</b></td><td>${pill(x)}</td>
-        <td>${x.situacao==="recebido"?`${x.recebido_em?fmtD(x.recebido_em):"–"}${x.valor_recebido!=null&&Math.abs(x.valor_recebido-x.valor)>0.009?`<br><span class="note2">${brl2(x.valor_recebido)}</span>`:""}${x.transacao?` <span title="Conciliado com o extrato">🔗</span>`:""}`:"–"}</td>
+        <td>${x.situacao==="recebido"?`${x.recebido_em?fmtD(x.recebido_em):"–"}${x.valor_recebido!=null&&Math.abs(x.valor_recebido-x.valor)>0.009?`<br><span class="note2">${brl2(x.valor_recebido)}</span>`:""}${x.transacao?` <span title="${x.baixa_auto?"Baixa automática pelo extrato":"Conciliado com o extrato"}">🔗${x.baixa_auto?"<span class=\"note2\"> auto</span>":""}</span>`:""}`:"–"}</td>
         <td>${x.situacao==="aberto"?`<button class="btn sm" data-rcb="${x.id}">Receber</button>`:x.situacao==="recebido"?`<button class="lk" data-rcd="${x.id}">desfazer</button>`:""}</td></tr>`).join("")}
       </tbody></table></div>`:`<p class="note2">Nenhum título ${F.recFil==="todos"?"":"neste filtro "}nesta competência.</p>`}</div>`;
   } else {
@@ -1867,7 +1867,7 @@ async function fReceber(){
       <div class="tablewrap"><table><thead><tr><th>Cliente</th><th class="num">Títulos</th><th class="num">Valor em atraso</th><th>Atraso desde</th><th class="num">Dias</th></tr></thead><tbody>
       ${rankVenc.map(([cli,o])=>`<tr><td><b>${esc(cli)}</b></td><td class="num">${o.n}</td><td class="num neg"><b>${brl2(o.v)}</b></td><td>${fmtD(o.mais)}</td><td class="num">${diasAtraso({vencimento:o.mais})}</td></tr>`).join("")}
       </tbody><tfoot><tr><td><b>Total</b></td><td class="num"><b>${venc.length}</b></td><td class="num neg"><b>${brl2(tVenc)}</b></td><td colspan="2"></td></tr></tfoot></table></div></div>`:""}
-    <p class="note2" style="margin:0">Um título por cliente e competência. Os meses novos podem ser gerados a partir das <b>Receitas fixas</b>. Ao dar baixa, escolha o PIX do extrato para deixar conciliado (🔗). Histórico importado da planilha Gestão Vital 2026.</p>`;
+    <p class="note2" style="margin:0">Um título por cliente e competência. Os meses novos podem ser gerados a partir das <b>Receitas fixas</b>. A baixa é automática: ao importar o extrato (pelo nome de quem pagou e pelo valor) ou ao classificar a entrada como receita do projeto, o título fica recebido e conciliado (🔗). O que o sistema não reconhecer, dê baixa em “Receber”. Histórico importado da planilha Gestão Vital 2026.</p>`;
   c.querySelectorAll("[data-rano]").forEach(b=>b.onclick=()=>{ F.recAno=+b.dataset.rano; fReceber(); });
   c.querySelectorAll("[data-rvis]").forEach(b=>b.onclick=()=>{ F.recVis=b.dataset.rvis; fReceber(); });
   c.querySelectorAll("[data-rmes]").forEach(b=>b.onclick=()=>{ F.recMes=+b.dataset.rmes; fReceber(); });

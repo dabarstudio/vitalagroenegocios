@@ -1786,7 +1786,10 @@ const REC_ST = {recebido:["Recebido","ok"], vencido:["Em atraso","bad"], breve:[
 function stRec(x){ if (x.situacao==="recebido") return "recebido"; if (x.situacao==="cancelado") return "cancelado";
   const hj=hoje(); if (!x.vencimento) return "avencer"; if (x.vencimento<hj) return "vencido"; return x.vencimento<=addDias(hj,7) ? "breve" : "avencer"; }
 const diasAtraso = x => Math.round((new Date(hoje()+"T12:00:00")-new Date(x.vencimento+"T12:00:00"))/864e5);
-async function carregaRec(forcar){ if (F.rec && !forcar) return; F.rec = (await todos("fin_receber")).map(x=>({...x, valor:+x.valor, valor_recebido:x.valor_recebido==null?null:+x.valor_recebido})); }
+async function carregaRec(forcar){ if (F.rec && !forcar) return; F.rec = (await todos("fin_receber")).map(x=>({...x, valor:+x.valor, valor_recebido:x.valor_recebido==null?null:+x.valor_recebido}));
+  F.recPag = new Map(); try { (await todos("fin_receber_pag")).forEach(g=>{ g.valor=+g.valor; if (!F.recPag.has(g.titulo)) F.recPag.set(g.titulo,[]); F.recPag.get(g.titulo).push(g); }); F.recPag.forEach(l=>l.sort((a,b)=>a.data.localeCompare(b.data))); } catch {} }
+const pagsDe = x => (F.recPag&&F.recPag.get(x.id))||[];
+const saldoRec = x => x.situacao==="aberto" ? r2(x.valor-(x.valor_recebido||0)) : 0;
 async function fReceber(){
   const c=$("#fCorpo"); if (!F.rec) c.innerHTML=`<p class="note">Carregando contas a receber…</p>`;
   try { await carregaRec(); } catch(x) { c.innerHTML=`<div class="card empty">Não foi possível carregar: ${esc(x.message||x)}</div>`; return; }
@@ -1798,10 +1801,10 @@ async function fReceber(){
   const A=F.recAno, mes=`${A}-${String(F.recMes).padStart(2,"0")}-01`, hj=hoje();
   const ativos = F.rec.filter(x=>x.situacao!=="cancelado"), doAno = ativos.filter(x=>x.competencia.slice(0,4)===String(A));
   const venc = ativos.filter(x=>stRec(x)==="vencido").sort((a,b)=>a.vencimento.localeCompare(b.vencimento));
-  const tVenc = r2(venc.reduce((a,x)=>a+x.valor,0)), cliVenc = new Set(venc.map(x=>x.cliente)).size;
-  const prox30 = ativos.filter(x=>x.situacao==="aberto" && x.vencimento && x.vencimento>=hj && x.vencimento<=addDias(hj,30)), tProx=r2(prox30.reduce((a,x)=>a+x.valor,0));
-  const recAno = r2(doAno.filter(x=>x.situacao==="recebido").reduce((a,x)=>a+(x.valor_recebido??x.valor),0)), prevAno=r2(doAno.reduce((a,x)=>a+x.valor,0));
-  const vencAno = r2(doAno.filter(x=>stRec(x)==="vencido").reduce((a,x)=>a+x.valor,0)), inad = (recAno+vencAno)>0 ? vencAno/(recAno+vencAno) : 0;
+  const tVenc = r2(venc.reduce((a,x)=>a+saldoRec(x),0)), cliVenc = new Set(venc.map(x=>x.cliente)).size;
+  const prox30 = ativos.filter(x=>x.situacao==="aberto" && x.vencimento && x.vencimento>=hj && x.vencimento<=addDias(hj,30)), tProx=r2(prox30.reduce((a,x)=>a+saldoRec(x),0));
+  const recAno = r2(doAno.filter(x=>x.situacao!=="cancelado").reduce((a,x)=>a+(x.situacao==="recebido"?(x.valor_recebido??x.valor):(x.valor_recebido||0)),0)), prevAno=r2(doAno.reduce((a,x)=>a+x.valor,0));
+  const vencAno = r2(doAno.filter(x=>stRec(x)==="vencido").reduce((a,x)=>a+saldoRec(x),0)), inad = (recAno+vencAno)>0 ? vencAno/(recAno+vencAno) : 0;
   const rfVig = (F.rfix||[]).filter(r=>r.ativo && r.inicio<=mes && (!r.fim || r.fim>=mes));
   const faltam = rfVig.filter(r=>!F.rec.some(x=>x.tipo!=="avulso" && x.competencia===mes && (x.receita===r.id || chave(x.cliente)===chave(r.cliente))));
   const pill = x => { const [t,k]=REC_ST[stRec(x)]; return `<span class="qd ${k}">${t}</span>`; };
@@ -1810,7 +1813,7 @@ async function fReceber(){
   if (F.recVis==="mes") {
     const noMes = x => F.recBase==="comp" ? x.competencia===mes : (x.vencimento||x.competencia).slice(0,7)===mes.slice(0,7);
     const L = F.rec.filter(noMes).filter(passa).sort((a,b)=>(a.vencimento||"").localeCompare(b.vencimento||"") || a.cliente.localeCompare(b.cliente,"pt-BR"));
-    const doMes = F.rec.filter(x=>noMes(x) && x.situacao!=="cancelado"), pm=r2(doMes.reduce((a,x)=>a+x.valor,0)), rm=r2(doMes.filter(x=>x.situacao==="recebido").reduce((a,x)=>a+(x.valor_recebido??x.valor),0));
+    const doMes = F.rec.filter(x=>noMes(x) && x.situacao!=="cancelado"), pm=r2(doMes.reduce((a,x)=>a+x.valor,0)), rm=r2(doMes.reduce((a,x)=>a+(x.situacao==="recebido"?(x.valor_recebido??x.valor):(x.valor_recebido||0)),0));
     corpo = `<div class="card stack"><div class="row" style="justify-content:space-between;gap:8px;flex-wrap:wrap;align-items:center">
         <div class="row" style="gap:10px;flex-wrap:wrap;align-items:center"><h3 class="fh">${F.recBase==="comp"?"Competência":"Vencimentos de"} ${MESES[F.recMes-1]}/${A}</h3>
           <div class="chips" aria-label="Ver por"><button class="chip" data-rbase="venc" aria-pressed="${F.recBase!=="comp"}">Por vencimento (caixa)</button><button class="chip" data-rbase="comp" aria-pressed="${F.recBase==="comp"}">Por competência</button></div></div><span class="note2">previsto <b>${brl2(pm)}</b> · recebido <b>${brl2(rm)}</b> · falta <b>${brl2(pm-rm)}</b></span></div>
@@ -1818,8 +1821,10 @@ async function fReceber(){
       ${L.length?`<div class="tablewrap"><table><thead><tr><th>Cliente</th><th>Serviço</th><th>Competência</th><th>Vencimento</th><th class="num">Valor</th><th>Situação</th><th>Recebimento</th><th></th></tr></thead><tbody>
       ${L.map(x=>`<tr class="clk" data-rce="${x.id}"><td style="white-space:normal"><b>${esc(x.cliente)}</b>${x.obs?`<br><span class="note2">${esc(x.obs)}</span>`:""}</td><td style="white-space:normal">${x.tipo==="avulso"?`<b>${esc(x.descricao||x.servico||"Avulso")}</b>${x.parcela?` <span class="note2">${esc(x.parcela)}</span>`:""}<br><span class="qd">avulso</span>${x.servico?` <span class="note2">${esc(x.servico)}</span>`:""}`:esc(x.servico||"–")}</td>
         <td>${MESES[+x.competencia.slice(5,7)-1]}/${x.competencia.slice(2,4)}</td><td>${x.vencimento?fmtD(x.vencimento):"–"}${stRec(x)==="vencido"?`<br><span class="note2">${diasAtraso(x)} dia(s) de atraso</span>`:""}</td><td class="num"><b>${brl2(x.valor)}</b></td><td>${pill(x)}</td>
-        <td>${x.situacao==="recebido"?`${x.recebido_em?fmtD(x.recebido_em):"–"}${x.valor_recebido!=null&&Math.abs(x.valor_recebido-x.valor)>0.009?`<br><span class="note2">${brl2(x.valor_recebido)}</span>`:""}${x.transacao?` <span title="${x.baixa_auto?"Baixa automática pelo extrato":"Conciliado com o extrato"}">🔗${x.baixa_auto?"<span class=\"note2\"> auto</span>":""}</span>`:""}`:"–"}</td>
-        <td>${x.situacao==="aberto"?`<button class="btn sm" data-rcb="${x.id}">Receber</button>`:x.situacao==="recebido"?`<button class="lk" data-rcd="${x.id}">desfazer</button>`:""}</td></tr>`).join("")}
+        <td>${(()=>{ const gs=pagsDe(x); if (!gs.length) return x.situacao==="recebido"?(x.recebido_em?fmtD(x.recebido_em):"–"):"–";
+          return gs.map(g=>`${fmtD(g.data)} · ${brl2(g.valor)}${g.transacao?` <span title="${g.auto?"Baixa automática pelo extrato":"Conciliado com o extrato"}">🔗${g.auto?"<span class=\"note2\"> auto</span>":""}</span>`:""}`).join("<br>")
+            + (x.situacao==="aberto"&&x.valor_recebido>0?`<br><span class="qd warn">parcial · falta ${brl2(saldoRec(x))}</span>`:""); })()}</td>
+        <td>${x.situacao==="aberto"?`<button class="btn sm" data-rcb="${x.id}">Receber</button>${x.valor_recebido>0?`<br><button class="lk" data-rcd="${x.id}">desfazer</button>`:""}`:x.situacao==="recebido"?`<button class="lk" data-rcd="${x.id}">desfazer</button>`:""}</td></tr>`).join("")}
       </tbody></table></div>`:`<p class="note2">Nenhum título ${F.recFil==="todos"?"":"neste filtro "}neste mês.</p>`}</div>`;
   } else {
     const clis=[...new Set(doAno.map(x=>x.cliente))].sort((a,b)=>a.localeCompare(b,"pt-BR"));
@@ -1835,7 +1840,7 @@ async function fReceber(){
       </tbody><tfoot><tr><td><b>Total</b></td>${Array.from({length:12},(_,i)=>`<td class="num"><b>${nf(totM(i+1))}</b></td>`).join("")}<td class="num"><b>${nf(prevAno)}</b></td></tr></tfoot></table></div>
       <p class="note2" style="margin:0">Clique numa célula para ver ou dar baixa no título. <sup>+</sup> = tem serviço avulso no mês.</p></div>`;
   }
-  const porCli = {}; venc.forEach(x=>{ (porCli[x.cliente]=porCli[x.cliente]||{n:0,v:0,mais:x.vencimento}); porCli[x.cliente].n++; porCli[x.cliente].v+=x.valor; });
+  const porCli = {}; venc.forEach(x=>{ (porCli[x.cliente]=porCli[x.cliente]||{n:0,v:0,mais:x.vencimento}); porCli[x.cliente].n++; porCli[x.cliente].v+=saldoRec(x); });
   const rankVenc = Object.entries(porCli).sort((a,b)=>b[1].v-a[1].v);
   c.innerHTML = `<div class="row" style="justify-content:space-between;gap:8px;flex-wrap:wrap;align-items:center">
       <div class="chips" aria-label="Ano">${anos.map(a=>`<button class="chip" data-rano="${a}" aria-pressed="${a===A}">${a}</button>`).join("")}</div>
@@ -1865,7 +1870,7 @@ async function fReceber(){
   c.querySelectorAll("[data-rce]").forEach(r=>r.onclick=e=>{ if (e.target.closest("button")) return; dlgTitulo(F.rec.find(x=>x.id===r.dataset.rce)); });
   c.querySelectorAll("[data-rcb]").forEach(b=>b.onclick=()=>dlgReceber(F.rec.find(x=>x.id===b.dataset.rcb)));
   c.querySelectorAll("[data-rcd]").forEach(b=>b.onclick=async()=>{ if (!await pergunta("Voltar este título para em aberto?")) return;
-    const r=await sb.from("fin_receber").update({situacao:"aberto", recebido_em:null, valor_recebido:null, transacao:null, atualizado_em:new Date().toISOString()}).eq("id",b.dataset.rcd); if (r.error) return toast(r.error.message); await carregaRec(true); fReceber(); });
+    const x0=F.rec.find(y=>y.id===b.dataset.rcd); const r = pagsDe(x0).length ? await sb.rpc("fin_receber_desfazer",{p_titulo:b.dataset.rcd}) : await sb.from("fin_receber").update({situacao:"aberto", recebido_em:null, valor_recebido:null, transacao:null, atualizado_em:new Date().toISOString()}).eq("id",b.dataset.rcd); if (r.error) return toast(r.error.message); await carregaRec(true); fReceber(); });
   const g=$("#rcGera"); if (g) g.onclick=async()=>{ g.disabled=true;
     const nxt=mesMais(mes,1), ult=d=>new Date(+nxt.slice(0,4), +nxt.slice(5,7), 0).getDate();
     const regs=faltam.map(r=>({cliente:r.cliente, projeto:r.projeto, receita:r.id, servico:r.categoria, competencia:mes, vencimento:vencRec(mes, r.dia, r.vence_mes), valor:r.valor, origem:"receita fixa"}));
@@ -1873,20 +1878,21 @@ async function fReceber(){
     await carregaRec(true); toast(`${regs.length} título(s) gerado(s).`); fReceber(); };
 }
 function candidatosRec(x){
-  const usados=new Set(F.rec.filter(y=>y.transacao && y.id!==x.id).map(y=>y.transacao)), base=x.vencimento||x.competencia, nome=chave(x.cliente).split(/\s+/).filter(w=>w.length>3);
+  const usados=new Set([...F.rec.filter(y=>y.transacao).map(y=>y.transacao), ...[...(F.recPag||new Map()).values()].flat().filter(g=>g.transacao).map(g=>g.transacao)]), alvoV=saldoRec(x)||x.valor, base=x.vencimento||x.competencia, nome=chave(x.cliente).split(/\s+/).filter(w=>w.length>3);
   return F.tx.filter(t=>t.valor>0 && !usados.has(t.id) && t.data>=addDias(base,-45) && t.data<=addDias(base,90))
-    .map(t=>({t, n:(nome.some(w=>chave(t.descricao).includes(w))?2:0)+(Math.abs(t.valor-x.valor)<0.01?3:Math.abs(t.valor-x.valor)<x.valor*0.1?1:0)}))
+    .map(t=>({t, n:(nome.some(w=>chave(t.descricao).includes(w))?2:0)+(Math.abs(t.valor-alvoV)<0.01?3:Math.abs(t.valor-alvoV)<alvoV*0.1?1:t.valor<alvoV?1:0)}))
     .filter(o=>o.n>0).sort((a,b)=>b.n-a.n || Math.abs(new Date(a.t.data)-new Date(base))-Math.abs(new Date(b.t.data)-new Date(base))).slice(0,12);
 }
 function dlgReceber(x){
   const cand=candidatosRec(x);
-  abrirLargo(`<h3 style="margin:0">Receber: ${esc(x.cliente)}</h3><p class="note2" style="margin:0">Competência ${mesTxt(x.competencia)} · vencimento ${x.vencimento?fmtD(x.vencimento):"–"} · previsto ${brl2(x.valor)}</p>
+  abrirLargo(`<h3 style="margin:0">Receber: ${esc(x.cliente)}</h3><p class="note2" style="margin:0">Competência ${mesTxt(x.competencia)} · vencimento ${x.vencimento?fmtD(x.vencimento):"–"} · previsto ${brl2(x.valor)}${x.valor_recebido>0?` · já recebido ${brl2(x.valor_recebido)} · <b>falta ${brl2(saldoRec(x))}</b>`:""}</p>
+    <p class="note2" style="margin:0">Pode receber em partes: cada entrada vira um recebimento, e o título só fica quitado quando a soma chega ao previsto.</p>
     <div class="field"><label>Qual entrada do extrato pagou este título?</label>
       <div class="stack" style="gap:4px;max-height:280px;overflow:auto">${cand.map((o,i)=>`<label class="chk"><input type="radio" name="rcT" value="${o.t.id}" ${i===0&&o.n>=3?"checked":""}><span>${fmtD(o.t.data)} · <b>${brl2(o.t.valor)}</b> · ${esc(o.t.descricao.slice(0,70))}</span></label>`).join("")}
       <label class="chk"><input type="radio" name="rcT" value="" ${cand.length&&cand[0].n>=3?"":"checked"}><span>Recebido por fora do extrato ou ainda não importado — informar abaixo</span></label></div></div>
-    <div class="grid2"><div class="field"><label for="rcV">Valor recebido (R$)</label><input id="rcV" type="number" min="0" step="0.01" value="${x.valor}"></div><div class="field"><label for="rcD">Recebido em</label><input id="rcD" type="date" value="${hoje()}"></div></div>`,
+    <div class="grid2"><div class="field"><label for="rcV">Valor recebido (R$)</label><input id="rcV" type="number" min="0" step="0.01" value="${saldoRec(x)||x.valor}"></div><div class="field"><label for="rcD">Recebido em</label><input id="rcD" type="date" value="${hoje()}"></div></div>`,
   async () => { const tx=(document.querySelector("[name=rcT]:checked")||{}).value||null, t=tx&&F.txm.get(tx);
-    const r=await sb.from("fin_receber").update({situacao:"recebido", transacao:tx, valor_recebido:t?t.valor:+$("#rcV").value||x.valor, recebido_em:t?t.data:$("#rcD").value||hoje(), atualizado_em:new Date().toISOString()}).eq("id",x.id); if (r.error) throw r.error;
+    const r=await sb.rpc("fin_receber_pagar",{p_titulo:x.id, p_tx:tx, p_data:t?t.data:$("#rcD").value||hoje(), p_valor:t?t.valor:(+$("#rcV").value||saldoRec(x)||x.valor)}); if (r.error) throw r.error;
     await carregaRec(true); toast("Recebimento registrado."); fReceber(); });
 }
 function dlgAvulso(){

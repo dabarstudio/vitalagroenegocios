@@ -1542,10 +1542,10 @@ const F = { ok:false, tx:[], txm:new Map(), partes:[], ptx:new Map(), cats:[], c
 // Serviços: grupos com subcategorias. A chave começa com o grupo (ex.: contabil_mei → grupo "contabil").
 const SERVG = [
   ["contabil","Contábil recorrente",[["contabil_mei","MEI"],["contabil_simples","Simples Nacional"],["contabil_presumido","Lucro Presumido"],["contabil_real","Lucro Real"],["contabil_terceiro_setor","Terceiro Setor"],["contabil_recorrente","Regime a definir"]]],
-  ["",null,[["bpo_financeiro","BPO financeiro"],["societario","Societário"],["declaracoes","Declarações (IRPF/ITR)"],["regularizacao","Regularização"],["regularizacao_cnpj","Regularização · CNPJ"],["regularizacao_cpf","Regularização · CPF"],["assessoria","Assessoria"],["outro","Outro"]]]];
+  ["",null,[["produtor_rural","Produtor rural (LCDPR / Livro Caixa)"],["bpo_financeiro","BPO financeiro"],["societario","Societário"],["declaracoes","Declarações (IRPF/ITR)"],["regularizacao","Regularização"],["regularizacao_cnpj","Regularização · CNPJ"],["regularizacao_cpf","Regularização · CPF"],["assessoria","Assessoria"],["outro","Outro"]]]];
 const SERVF = Object.fromEntries(SERVG.flatMap(([g,gl,it])=>it.map(([k,l])=>[k, gl ? gl+" · "+l : l])));
 const PADRAO = {societario:["George"], declaracoes:["George"], regularizacao:["George"], regularizacao_cnpj:["George"], regularizacao_cpf:["George"]};
-SERVG[0][2].forEach(([k])=>PADRAO[k]=["Bruna"]);
+SERVG[0][2].forEach(([k])=>PADRAO[k]=["Bruna"]); PADRAO.produtor_rural=["Bruna"];
 const opServ = (sel, filtro) => SERVG.map(([g,gl,it])=>{ const o=it.map(([k,l])=>`<option value="${k}" ${sel===k?"selected":""}>${esc(l)}</option>`).join("");
   return gl ? `<optgroup label="${esc(gl)}">${filtro?`<option value="g:${g}" ${sel==="g:"+g?"selected":""}>${esc(gl)} — todos</option>`:""}${o}</optgroup>` : o; }).join("");
 const servOk = (p, f) => !f || (f.startsWith("g:") ? (p.servico||"").startsWith(f.slice(2)+"_") : (p.servico||"-")===f);

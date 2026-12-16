@@ -1754,6 +1754,8 @@ function contaSocio(socio, ate){
 
 /* ---------- receitas fixas: carteira de contratos mensais (base da receita por competência e da projeção) ---------- */
 /* ---------- contrato fixo (honorário mensal) — editado dentro de Projetos e clientes ---------- */
+const VENCE_MES = [[0,"No próprio mês (antecipado)"],[1,"No mês seguinte"],[2,"Dois meses depois"]];
+const vencRec = (comp, dia, desloc) => { const m=mesMais(comp.slice(0,7)+"-01", desloc==null?1:+desloc), ult=new Date(+m.slice(0,4),+m.slice(5,7),0).getDate(); return m.slice(0,8)+String(Math.min(+dia||10,ult)).padStart(2,"0"); };
 const mesAtual = () => hoje().slice(0,7)+"-01";
 const rfVigente = (x, m) => { m=m||mesAtual(); return x.ativo && x.inicio<=m && (!x.fim || x.fim>=m); };
 const rfDoProjeto = nome => (F.rfix||[]).filter(x=>chave(x.projeto)===chave(nome)).sort((a,b)=>b.inicio.localeCompare(a.inicio));
@@ -1762,7 +1764,7 @@ const avAberto = nome => { const l=avulsosDe(nome).filter(x=>x.situacao==="abert
 function parcelasAvulso(o){ const n=Math.max(1,Math.min(24,+o.n||1)), parc=Math.floor(o.tot/n*100)/100;
   return Array.from({length:n},(_,i)=>{ const m0=mesMais(o.v1.slice(0,7)+"-01",i), ult=new Date(+m0.slice(0,4),+m0.slice(5,7),0).getDate(), vf=m0.slice(0,8)+String(Math.min(+o.v1.slice(8),ult)).padStart(2,"0");
     return {cliente:o.cli, projeto:o.projeto||null, servico:o.cat||null, descricao:o.desc, tipo:"avulso", parcela:n>1?`${i+1}/${n}`:null,
-      competencia:vf.slice(0,7)+"-01", vencimento:vf, valor:i===n-1?r2(o.tot-parc*(n-1)):parc, obs:o.obs||null, origem:"manual"}; }); }
+      competencia:o.comp||vf.slice(0,7)+"-01", vencimento:vf, valor:i===n-1?r2(o.tot-parc*(n-1)):parc, obs:o.obs||null, origem:"manual"}; }); }
 const honMensal = nome => r2(rfDoProjeto(nome).filter(x=>rfVigente(x)).reduce((a,x)=>a+x.valor,0));
 function linhaRF(x, i, catsRec){ const enc = x.fim && x.fim<mesAtual();
   return `<div class="rfl" style="display:grid;gap:8px;border:1px solid rgba(0,0,0,.12);border-radius:12px;padding:10px 12px" data-rfi="${i}" ${x.id?`data-rfid="${x.id}"`:""}>
@@ -1770,9 +1772,11 @@ function linhaRF(x, i, catsRec){ const enc = x.fim && x.fim<mesAtual();
       <div class="field"><label>Serviço (receita)</label><select data-r="categoria">${catsRec.map(n=>`<option ${x.categoria===n?"selected":""}>${esc(n)}</option>`).join("")}</select></div>
       <div class="field"><label>Valor mensal</label><input data-r="valor" inputmode="decimal" value="${x.valor!=null&&x.valor!==""?String(x.valor).replace(".",","):""}"></div>
       <div class="field"><label>Dia de vencimento</label><input data-r="dia" type="number" min="1" max="31" value="${x.dia||10}"></div>
-      <div class="field"><label>Início (1º mês cobrado)</label><input data-r="inicio" type="month" value="${(x.inicio||mesAtual()).slice(0,7)}"></div>
+      <div class="field"><label>Recebimento (caixa)</label><select data-r="vence_mes">${VENCE_MES.map(([k,l])=>`<option value="${k}" ${(x.vence_mes==null?1:+x.vence_mes)===k?"selected":""}>${l}</option>`).join("")}</select></div>
+      <div class="field"><label>Início (1ª competência)</label><input data-r="inicio" type="month" value="${(x.inicio||mesAtual()).slice(0,7)}"></div>
       <div class="field"><label>Fim (vazio = sem prazo)</label><input data-r="fim" type="month" value="${x.fim?x.fim.slice(0,7):""}"></div>
       <div class="field"><label>Observação</label><input data-r="obs" value="${esc(x.obs||"")}"></div></div>
+    <p class="note2 rfprev" style="margin:0"></p>
     <div class="row" style="gap:14px;flex-wrap:wrap"><label class="chk"><input type="checkbox" data-r="confirmada" ${x.confirmada||!x.id?"checked":""}><span>Valor confirmado</span></label>
       ${enc?`<span class="qd">encerrado</span>`:`<button type="button" class="lk" data-rfenc="${i}">Encerrar neste mês</button>`}
       ${x.id?"":`<button type="button" class="lk" data-rfdel="${i}">Remover</button>`}</div></div>`; }
@@ -1861,7 +1865,7 @@ async function fReceber(){
     const r=await sb.from("fin_receber").update({situacao:"aberto", recebido_em:null, valor_recebido:null, transacao:null, atualizado_em:new Date().toISOString()}).eq("id",b.dataset.rcd); if (r.error) return toast(r.error.message); await carregaRec(true); fReceber(); });
   const g=$("#rcGera"); if (g) g.onclick=async()=>{ g.disabled=true;
     const nxt=mesMais(mes,1), ult=d=>new Date(+nxt.slice(0,4), +nxt.slice(5,7), 0).getDate();
-    const regs=faltam.map(r=>({cliente:r.cliente, projeto:r.projeto, receita:r.id, servico:r.categoria, competencia:mes, vencimento:nxt.slice(0,8)+String(Math.min(r.dia||10, ult())).padStart(2,"0"), valor:r.valor, origem:"receita fixa"}));
+    const regs=faltam.map(r=>({cliente:r.cliente, projeto:r.projeto, receita:r.id, servico:r.categoria, competencia:mes, vencimento:vencRec(mes, r.dia, r.vence_mes), valor:r.valor, origem:"receita fixa"}));
     const r=await sb.from("fin_receber").insert(regs); if (r.error) { g.disabled=false; return toast(r.error.message); }
     await carregaRec(true); toast(`${regs.length} título(s) gerado(s).`); fReceber(); };
 }
@@ -1893,14 +1897,15 @@ function dlgAvulso(){
     <div class="grid2"><div class="field"><label for="avV">Valor total (R$) *</label><input id="avV" type="number" min="0.01" step="0.01" required></div>
       <div class="field"><label for="avN">Parcelas</label><input id="avN" type="number" min="1" max="24" value="1"></div></div>
     <div class="grid2"><div class="field"><label for="avVe">Vencimento (1ª parcela) *</label><input id="avVe" type="date" required value="${addDias(hoje(),10)}"></div>
-      <div class="field"><label for="avO">Observação</label><input id="avO" maxlength="2000"></div></div>
+      <div class="field"><label for="avCp">Competência (mês do serviço)</label><input id="avCp" type="month" value="${hoje().slice(0,7)}"></div></div>
+    <div class="field"><label for="avO">Observação</label><input id="avO" maxlength="2000"></div>
     <p class="note2" id="avRes" style="margin:0"></p>`,
   async () => { const cli=$("#avC").value.trim(), desc=$("#avD").value.trim(), tot=+$("#avV").value||0, n=Math.max(1,Math.min(24,+$("#avN").value||1)), v1=$("#avVe").value;
     if (!cli || !desc || !(tot>0) || !v1) throw new Error("preencha cliente, serviço, valor e vencimento");
     const parc=Math.floor(tot/n*100)/100, rf=(F.rfix||[]).find(r=>chave(r.cliente)===chave(cli)), pj=(F.projetos||[]).find(p=>chave(p.nome)===chave(cli));
     const regs=Array.from({length:n},(_,i)=>{ const m0=mesMais(v1.slice(0,7)+"-01",i), ult=new Date(+m0.slice(0,4),+m0.slice(5,7),0).getDate(), vf=m0.slice(0,8)+String(Math.min(+v1.slice(8),ult)).padStart(2,"0");
       return {cliente:cli, projeto:rf?rf.projeto:pj?pj.nome:null, servico:$("#avS").value||null, descricao:desc, tipo:"avulso", parcela:n>1?`${i+1}/${n}`:null,
-        competencia:vf.slice(0,7)+"-01", vencimento:vf, valor:i===n-1?r2(tot-parc*(n-1)):parc, obs:$("#avO").value.trim()||null, origem:"manual"}; });
+        competencia:$("#avCp").value?$("#avCp").value+"-01":vf.slice(0,7)+"-01", vencimento:vf, valor:i===n-1?r2(tot-parc*(n-1)):parc, obs:$("#avO").value.trim()||null, origem:"manual"}; });
     const r=await sb.from("fin_receber").insert(regs); if (r.error) throw r.error;
     await carregaRec(true); F.recAno=+regs[0].competencia.slice(0,4); F.recMes=+regs[0].competencia.slice(5,7); F.recVis="mes";
     toast(n>1?`${n} parcelas lançadas.`:"Conta a receber lançada."); fReceber(); });
@@ -2405,11 +2410,14 @@ function dlgProjetoFin(p, nomeNovo){
     const cliNome = (cli && (F.clientes||[]).find(c=>c.id===cli)||{}).nome || nome;
     for (const c of lerRF()) {
       if (!(c.valor>=0) || !c.inicio) throw new Error("contrato fixo: informe valor e início");
-      const reg = {projeto:nome, categoria:c.categoria, valor:c.valor, dia:c.dia, inicio:c.inicio, fim:c.fim, obs:c.obs, confirmada:c.confirmada, ativo:!(c.fim && c.fim<mesAtual()), atualizado_em:new Date().toISOString()};
+      const reg = {projeto:nome, categoria:c.categoria, valor:c.valor, dia:c.dia, vence_mes:c.vence_mes, inicio:c.inicio, fim:c.fim, obs:c.obs, confirmada:c.confirmada, ativo:!(c.fim && c.fim<mesAtual()), atualizado_em:new Date().toISOString()};
       const r = c.id ? await sb.from("fin_receitas_fixas").update(reg).eq("id",c.id) : await sb.from("fin_receitas_fixas").insert({...reg, cliente:cliNome, origem:"manual"});
       if (r.error) throw r.error; }
+    const orig = new Map(rfDoProjeto(p.nome||"").map(x=>[x.id, x.inicio]));
+    const ini = lerRF().filter(c=>!c.id || orig.get(c.id)!==c.inicio).map(c=>c.inicio).filter(Boolean).sort()[0]; // só contrato novo ou com início alterado
+    if (ini) { let m=ini<mesMais(mesAtual(),-12)?mesMais(mesAtual(),-12):ini; while (m<=mesAtual()) { await sb.rpc("fin_receber_gerar",{p_mes:m}); m=mesMais(m,1); } }
     const avs = [...document.querySelectorAll("#pjAV .avl")].map(row=>{ const g=k=>row.querySelector(`[data-a=${k}]`);
-      return {desc:g("desc").value.trim(), cat:g("cat").value, tot:+g("tot").value.replace(/[R$\s.]/g,"").replace(",","."), n:+g("n").value||1, v1:g("v1").value}; }).filter(a=>a.desc||a.tot);
+      return {desc:g("desc").value.trim(), cat:g("cat").value, tot:+g("tot").value.replace(/[R$\s.]/g,"").replace(",","."), n:+g("n").value||1, v1:g("v1").value, comp:g("comp").value?g("comp").value+"-01":null}; }).filter(a=>a.desc||a.tot);
     for (const a of avs) { if (!a.desc || !(a.tot>0) || !a.v1) throw new Error("serviço avulso: informe serviço, valor e 1º vencimento");
       const r=await sb.from("fin_receber").insert(parcelasAvulso({...a, cli:cliNome, projeto:nome})); if (r.error) throw r.error; }
     if (typeof Q!=="undefined") Q.ok=false; if (typeof recarregarClientes==="function") recarregarClientes();
@@ -2426,12 +2434,15 @@ function dlgProjetoFin(p, nomeNovo){
   let rf = novo ? [] : rfDoProjeto(p.nome).map(x=>({...x}));
   const lerRF = () => [...document.querySelectorAll("#pjRF .rfl")].map(row=>{ const g=k=>row.querySelector(`[data-r=${k}]`);
     return {id:row.dataset.rfid||null, categoria:g("categoria").value, valor:+g("valor").value.replace(/[R$\s.]/g,"").replace(",","."), dia:+g("dia").value||null,
-      inicio:g("inicio").value?g("inicio").value+"-01":null, fim:g("fim").value?g("fim").value+"-01":null, obs:g("obs").value.trim()||null, confirmada:g("confirmada").checked}; });
+      vence_mes:+g("vence_mes").value, inicio:g("inicio").value?g("inicio").value+"-01":null, fim:g("fim").value?g("fim").value+"-01":null, obs:g("obs").value.trim()||null, confirmada:g("confirmada").checked}; });
   const abertos = l => l.filter(c=>!c.fim || c.fim>=mesAtual());
-  const notaRF = () => { const l=lerRF(), v=r2(abertos(l).filter(c=>c.inicio<=mesAtual()).reduce((a,c)=>a+(c.valor||0),0));
+  const prevRF = () => document.querySelectorAll("#pjRF .rfl").forEach(row=>{ const g=k=>row.querySelector(`[data-r=${k}]`), i=g("inicio").value; if (!i) return;
+    const c1=i+"-01", c2=mesMais(c1,1), f=d=>MESES[+d.slice(5,7)-1]+"/"+d.slice(2,4);
+    row.querySelector(".rfprev").innerHTML = `📅 Competência <b>${f(c1)}</b> → recebe em <b>${fmtD(vencRec(c1,g("dia").value,g("vence_mes").value))}</b> · competência ${f(c2)} → ${fmtD(vencRec(c2,g("dia").value,g("vence_mes").value))}`; });
+  const notaRF = () => { prevRF(); const l=lerRF(), v=r2(abertos(l).filter(c=>c.inicio<=mesAtual()).reduce((a,c)=>a+(c.valor||0),0));
     $("#pjRfNote").textContent = l.length ? (v?`Vigente: ${brl2(v)}/mês`:"Nenhum contrato vigente") : "Sem contrato fixo (só serviços avulsos)"; };
   const desRF = () => { $("#pjRF").innerHTML = rf.map((x,i)=>linhaRF(x,i,catsRec)).join("");
-    document.querySelectorAll("#pjRF input, #pjRF select").forEach(e=>e.onchange=()=>{ notaRF(); if (e.dataset.r==="fim") sincAtivo(); });
+    document.querySelectorAll("#pjRF input, #pjRF select").forEach(e=>e.oninput=e.onchange=()=>{ notaRF(); if (e.dataset.r==="fim") sincAtivo(); });
     document.querySelectorAll("[data-rfenc]").forEach(b=>b.onclick=()=>{ rf=lerRF(); rf[+b.dataset.rfenc].fim=mesAtual(); desRF(); sincAtivo(); });
     document.querySelectorAll("[data-rfdel]").forEach(b=>b.onclick=()=>{ rf=lerRF(); rf.splice(+b.dataset.rfdel,1); desRF(); });
     notaRF(); };
@@ -2444,7 +2455,8 @@ function dlgProjetoFin(p, nomeNovo){
       <div class="field"><label>Categoria de receita</label><select data-a="cat">${catsRec.map(n=>`<option>${esc(n)}</option>`).join("")}</select></div>
       <div class="field"><label>Valor total</label><input data-a="tot" inputmode="decimal"></div>
       <div class="field"><label>Parcelas</label><input data-a="n" type="number" min="1" max="24" value="1"></div>
-      <div class="field"><label>1º vencimento</label><input data-a="v1" type="date" value="${addDias(hoje(),10)}"></div>`;
+      <div class="field"><label>Competência (mês do serviço)</label><input data-a="comp" type="month" value="${hoje().slice(0,7)}"></div>
+      <div class="field"><label>1º vencimento (caixa)</label><input data-a="v1" type="date" value="${addDias(hoje(),10)}"></div>`;
     $("#pjAV").appendChild(d); d.querySelector("[data-a=desc]").focus(); };
   $("#pjRfMais").onclick=()=>{ rf=lerRF(); rf.push({categoria:catsRec[0], dia:10, inicio:mesAtual(), confirmada:true}); desRF(); };
   desRF();

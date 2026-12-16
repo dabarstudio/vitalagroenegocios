@@ -1806,7 +1806,6 @@ async function fReceber(){
   const recAno = r2(doAno.filter(x=>x.situacao!=="cancelado").reduce((a,x)=>a+(x.situacao==="recebido"?(x.valor_recebido??x.valor):(x.valor_recebido||0)),0)), prevAno=r2(doAno.reduce((a,x)=>a+x.valor,0));
   const vencAno = r2(doAno.filter(x=>stRec(x)==="vencido").reduce((a,x)=>a+saldoRec(x),0)), inad = (recAno+vencAno)>0 ? vencAno/(recAno+vencAno) : 0;
   const rfVig = (F.rfix||[]).filter(r=>r.ativo && r.inicio<=mes && (!r.fim || r.fim>=mes));
-  const faltam = rfVig.filter(r=>!F.rec.some(x=>x.tipo!=="avulso" && x.competencia===mes && (x.receita===r.id || chave(x.cliente)===chave(r.cliente))));
   const pill = x => { const [t,k]=REC_ST[stRec(x)]; return `<span class="qd ${k}">${t}</span>`; };
   const passa = x => F.recFil==="todos" || stRec(x)===F.recFil || (F.recFil==="aberto" && ["vencido","breve","avencer"].includes(stRec(x)));
   let corpo="";
@@ -1817,7 +1816,6 @@ async function fReceber(){
     corpo = `<div class="card stack"><div class="row" style="justify-content:space-between;gap:8px;flex-wrap:wrap;align-items:center">
         <div class="row" style="gap:10px;flex-wrap:wrap;align-items:center"><h3 class="fh">${F.recBase==="comp"?"Competência":"Vencimentos de"} ${MESES[F.recMes-1]}/${A}</h3>
           <div class="chips" aria-label="Ver por"><button class="chip" data-rbase="venc" aria-pressed="${F.recBase!=="comp"}">Por vencimento (caixa)</button><button class="chip" data-rbase="comp" aria-pressed="${F.recBase==="comp"}">Por competência</button></div></div><span class="note2">previsto <b>${brl2(pm)}</b> · recebido <b>${brl2(rm)}</b> · falta <b>${brl2(pm-rm)}</b></span></div>
-      ${faltam.length?`<div class="callout">📌 ${faltam.length} receita(s) fixa(s) vigentes ainda sem título em ${MESES[F.recMes-1]}: ${faltam.slice(0,6).map(r=>esc(r.cliente)).join(", ")}${faltam.length>6?"…":""}. <button class="btn sm" id="rcGera">Gerar títulos do mês</button></div>`:""}
       ${L.length?`<div class="tablewrap"><table><thead><tr><th>Cliente</th><th>Serviço</th><th>Competência</th><th>Vencimento</th><th class="num">Valor</th><th>Situação</th><th>Recebimento</th><th></th></tr></thead><tbody>
       ${L.map(x=>`<tr class="clk" data-rce="${x.id}"><td style="white-space:normal"><b>${esc(x.cliente)}</b>${x.obs?`<br><span class="note2">${esc(x.obs)}</span>`:""}</td><td style="white-space:normal">${x.tipo==="avulso"?`<b>${esc(x.descricao||x.servico||"Avulso")}</b>${x.parcela?` <span class="note2">${esc(x.parcela)}</span>`:""}<br><span class="qd">avulso</span>${x.servico?` <span class="note2">${esc(x.servico)}</span>`:""}`:esc(x.servico||"–")}</td>
         <td>${MESES[+x.competencia.slice(5,7)-1]}/${x.competencia.slice(2,4)}</td><td>${x.vencimento?fmtD(x.vencimento):"–"}${stRec(x)==="vencido"?`<br><span class="note2">${diasAtraso(x)} dia(s) de atraso</span>`:""}</td><td class="num"><b>${brl2(x.valor)}</b></td><td>${pill(x)}</td>
@@ -1845,7 +1843,7 @@ async function fReceber(){
   c.innerHTML = `<div class="row" style="justify-content:space-between;gap:8px;flex-wrap:wrap;align-items:center">
       <div class="chips" aria-label="Ano">${anos.map(a=>`<button class="chip" data-rano="${a}" aria-pressed="${a===A}">${a}</button>`).join("")}</div>
       <div class="row" style="gap:6px;flex-wrap:wrap"><div class="chips" aria-label="Visão"><button class="chip" data-rvis="mes" aria-pressed="${F.recVis==="mes"}">Mês</button><button class="chip" data-rvis="ano" aria-pressed="${F.recVis==="ano"}">Mapa do ano</button></div>
-        <button class="btn sm" id="rcNovo">+ Mensalidade</button><button class="btn sm primary" id="rcAvulso">+ Serviço avulso</button></div></div>
+        <button class="btn sm primary" id="rcProj">Lançar em Projetos e clientes →</button></div></div>
     <div class="kpis">
       <div class="kpi ${tVenc?"ruim":"bom"}"><span class="l">Em atraso (todos os meses)</span><span class="v">${brl2(tVenc)}</span><span class="l">${venc.length} título(s) · ${cliVenc} cliente(s)</span></div>
       <div class="kpi"><span class="l">A receber nos próximos 30 dias</span><span class="v">${brl2(tProx)}</span><span class="l">${prox30.length} título(s)</span></div>
@@ -1859,23 +1857,17 @@ async function fReceber(){
       <div class="tablewrap"><table><thead><tr><th>Cliente</th><th class="num">Títulos</th><th class="num">Valor em atraso</th><th>Atraso desde</th><th class="num">Dias</th></tr></thead><tbody>
       ${rankVenc.map(([cli,o])=>`<tr><td><b>${esc(cli)}</b></td><td class="num">${o.n}</td><td class="num neg"><b>${brl2(o.v)}</b></td><td>${fmtD(o.mais)}</td><td class="num">${diasAtraso({vencimento:o.mais})}</td></tr>`).join("")}
       </tbody><tfoot><tr><td><b>Total</b></td><td class="num"><b>${venc.length}</b></td><td class="num neg"><b>${brl2(tVenc)}</b></td><td colspan="2"></td></tr></tfoot></table></div></div>`:""}
-    <p class="note2" style="margin:0">Mensalidades: um título por cliente e competência. Serviços avulsos (ITR, IRPF, abertura de empresa…) entram em “+ Serviço avulso”, à vista ou parcelados. As mensalidades de cada mês são geradas sozinhas a partir dos contratos fixos cadastrados em <b>Projetos e clientes</b>. A baixa é automática: ao importar o extrato (pelo nome de quem pagou e pelo valor) ou ao classificar a entrada como receita do projeto, o título fica recebido e conciliado (🔗). O que o sistema não reconhecer, dê baixa em “Receber”. Histórico importado da planilha Gestão Vital 2026.</p>`;
+    <p class="note2" style="margin:0">O contas a receber é alimentado só por <b>Projetos e clientes</b>: os contratos fixos geram as mensalidades de cada mês e os serviços avulsos geram as parcelas. Para lançar ou corrigir valores, edite o cliente lá. A baixa é automática: ao importar o extrato (pelo nome de quem pagou e pelo valor) ou ao classificar a entrada como receita do projeto, o título fica recebido e conciliado (🔗). O que o sistema não reconhecer, dê baixa em “Receber”. Histórico importado da planilha Gestão Vital 2026.</p>`;
   c.querySelectorAll("[data-rano]").forEach(b=>b.onclick=()=>{ F.recAno=+b.dataset.rano; fReceber(); });
   c.querySelectorAll("[data-rvis]").forEach(b=>b.onclick=()=>{ F.recVis=b.dataset.rvis; fReceber(); });
   c.querySelectorAll("[data-rbase]").forEach(b=>b.onclick=()=>{ F.recBase=b.dataset.rbase; fReceber(); });
   c.querySelectorAll("[data-rmes]").forEach(b=>b.onclick=()=>{ F.recMes=+b.dataset.rmes; fReceber(); });
   const fil=$("#rcFil"); if (fil) fil.onchange=()=>{ F.recFil=fil.value; fReceber(); };
-  $("#rcNovo").onclick=()=>dlgTitulo(null);
-  $("#rcAvulso").onclick=()=>dlgAvulso();
+  $("#rcProj").onclick=()=>{ F.sub="projetos"; desenhaF(); };
   c.querySelectorAll("[data-rce]").forEach(r=>r.onclick=e=>{ if (e.target.closest("button")) return; dlgTitulo(F.rec.find(x=>x.id===r.dataset.rce)); });
   c.querySelectorAll("[data-rcb]").forEach(b=>b.onclick=()=>dlgReceber(F.rec.find(x=>x.id===b.dataset.rcb)));
   c.querySelectorAll("[data-rcd]").forEach(b=>b.onclick=async()=>{ if (!await pergunta("Voltar este título para em aberto?")) return;
     const x0=F.rec.find(y=>y.id===b.dataset.rcd); const r = pagsDe(x0).length ? await sb.rpc("fin_receber_desfazer",{p_titulo:b.dataset.rcd}) : await sb.from("fin_receber").update({situacao:"aberto", recebido_em:null, valor_recebido:null, transacao:null, atualizado_em:new Date().toISOString()}).eq("id",b.dataset.rcd); if (r.error) return toast(r.error.message); await carregaRec(true); fReceber(); });
-  const g=$("#rcGera"); if (g) g.onclick=async()=>{ g.disabled=true;
-    const nxt=mesMais(mes,1), ult=d=>new Date(+nxt.slice(0,4), +nxt.slice(5,7), 0).getDate();
-    const regs=faltam.map(r=>({cliente:r.cliente, projeto:r.projeto, receita:r.id, servico:r.categoria, competencia:mes, vencimento:vencRec(mes, r.dia, r.vence_mes), valor:r.valor, origem:"receita fixa"}));
-    const r=await sb.from("fin_receber").insert(regs); if (r.error) { g.disabled=false; return toast(r.error.message); }
-    await carregaRec(true); toast(`${regs.length} título(s) gerado(s).`); fReceber(); };
 }
 function candidatosRec(x){
   const usados=new Set([...F.rec.filter(y=>y.transacao).map(y=>y.transacao), ...[...(F.recPag||new Map()).values()].flat().filter(g=>g.transacao).map(g=>g.transacao)]), alvoV=saldoRec(x)||x.valor, base=x.vencimento||x.competencia, nome=chave(x.cliente).split(/\s+/).filter(w=>w.length>3);
@@ -1894,32 +1886,6 @@ function dlgReceber(x){
   async () => { const tx=(document.querySelector("[name=rcT]:checked")||{}).value||null, t=tx&&F.txm.get(tx);
     const r=await sb.rpc("fin_receber_pagar",{p_titulo:x.id, p_tx:tx, p_data:t?t.data:$("#rcD").value||hoje(), p_valor:t?t.valor:(+$("#rcV").value||saldoRec(x)||x.valor)}); if (r.error) throw r.error;
     await carregaRec(true); toast("Recebimento registrado."); fReceber(); });
-}
-function dlgAvulso(){
-  const clis=[...new Set([...(F.clientes||[]).filter(c=>c.situacao!=="interno").map(c=>c.nome), ...(F.rfix||[]).map(r=>r.cliente), ...F.rec.map(r=>r.cliente)])].filter(Boolean).sort((a,b)=>a.localeCompare(b,"pt-BR"));
-  const cats=F.cats.filter(k=>k.tipo==="receita").map(k=>k.nome);
-  abrir(`<h3 style="margin:0">Novo serviço avulso a receber</h3>
-    <p class="note2" style="margin:0">Para serviços cobrados uma vez (ITR, IRPF, abertura de empresa, regularização…). Pode parcelar: cada parcela vira uma conta com o seu vencimento.</p>
-    <div class="field"><label for="avC">Cliente *</label><input id="avC" list="avCl" required maxlength="200" placeholder="Digite ou escolha"><datalist id="avCl">${clis.map(n=>`<option value="${esc(n)}">`).join("")}</datalist></div>
-    <div class="grid2"><div class="field"><label for="avD">Serviço *</label><input id="avD" required maxlength="200" placeholder="Ex.: ITR 2026"></div>
-      <div class="field"><label for="avS">Categoria de receita</label><select id="avS">${cats.map(n=>`<option>${esc(n)}</option>`).join("")}</select></div></div>
-    <div class="grid2"><div class="field"><label for="avV">Valor total (R$) *</label><input id="avV" type="number" min="0.01" step="0.01" required></div>
-      <div class="field"><label for="avN">Parcelas</label><input id="avN" type="number" min="1" max="24" value="1"></div></div>
-    <div class="grid2"><div class="field"><label for="avVe">Vencimento (1ª parcela) *</label><input id="avVe" type="date" required value="${addDias(hoje(),10)}"></div>
-      <div class="field"><label for="avCp">Competência (mês do serviço)</label><input id="avCp" type="month" value="${hoje().slice(0,7)}"></div></div>
-    <div class="field"><label for="avO">Observação</label><input id="avO" maxlength="2000"></div>
-    <p class="note2" id="avRes" style="margin:0"></p>`,
-  async () => { const cli=$("#avC").value.trim(), desc=$("#avD").value.trim(), tot=+$("#avV").value||0, n=Math.max(1,Math.min(24,+$("#avN").value||1)), v1=$("#avVe").value;
-    if (!cli || !desc || !(tot>0) || !v1) throw new Error("preencha cliente, serviço, valor e vencimento");
-    const parc=Math.floor(tot/n*100)/100, rf=(F.rfix||[]).find(r=>chave(r.cliente)===chave(cli)), pj=(F.projetos||[]).find(p=>chave(p.nome)===chave(cli));
-    const regs=Array.from({length:n},(_,i)=>{ const m0=mesMais(v1.slice(0,7)+"-01",i), ult=new Date(+m0.slice(0,4),+m0.slice(5,7),0).getDate(), vf=m0.slice(0,8)+String(Math.min(+v1.slice(8),ult)).padStart(2,"0");
-      return {cliente:cli, projeto:rf?rf.projeto:pj?pj.nome:null, servico:$("#avS").value||null, descricao:desc, tipo:"avulso", parcela:n>1?`${i+1}/${n}`:null,
-        competencia:$("#avCp").value?$("#avCp").value+"-01":vf.slice(0,7)+"-01", vencimento:vf, valor:i===n-1?r2(tot-parc*(n-1)):parc, obs:$("#avO").value.trim()||null, origem:"manual"}; });
-    const r=await sb.from("fin_receber").insert(regs); if (r.error) throw r.error;
-    await carregaRec(true); F.recAno=+regs[0].competencia.slice(0,4); F.recMes=+regs[0].competencia.slice(5,7); F.recVis="mes";
-    toast(n>1?`${n} parcelas lançadas.`:"Conta a receber lançada."); fReceber(); });
-  const res=()=>{ const tot=+$("#avV").value||0, n=Math.max(1,+$("#avN").value||1); $("#avRes").textContent = tot>0 ? (n>1?`${n} parcelas de ${brl2(Math.floor(tot/n*100)/100)}, todo mês a partir de ${fmtD($("#avVe").value)}`:`À vista: ${brl2(tot)} em ${fmtD($("#avVe").value)}`) : ""; };
-  ["#avV","#avN","#avVe"].forEach(i=>$(i).oninput=res);
 }
 function dlgTitulo(x){
   const novo=!x; x = x || {cliente:"", servico:"", competencia:`${F.recAno}-${String(F.recMes||1).padStart(2,"0")}-01`, vencimento:"", valor:"", situacao:"aberto", recebido_em:"", valor_recebido:"", obs:""};

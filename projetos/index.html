@@ -1272,7 +1272,7 @@ function dlgCliente(c){
     if (/senha|c[oó]digo de acesso/i.test(d.observacoes)) throw new Error("parece haver senha nas observações — guarde no cofre");
     if (novo) { const r=await sb.from("cad_clientes").insert(d).select().single(); if (r.error) throw r.error; Q.clientes.push(r.data); }
     else { const r=await sb.from("cad_clientes").update(d).eq("id",c.id).select().single(); if (r.error) throw r.error; Object.assign(c, r.data); }
-    Q.clientes.sort((a,b)=>a.nome.localeCompare(b.nome,"pt-BR")); toast("Cliente salvo."); desenhaClientes(); });
+    Q.clientes.sort((a,b)=>a.nome.localeCompare(b.nome,"pt-BR")); if (typeof F!=="undefined") F.ok=false; toast("Cliente salvo."); desenhaClientes(); });
   $("#clS").onclick = e => { const b=e.target.closest("[data-s]"); if (!b) return; const n=b.dataset.s; sel.has(n)?sel.delete(n):sel.add(n); b.setAttribute("aria-pressed", sel.has(n)); };
   const cv=$("#clCfv"); if (cv) cv.onclick = () => verCofre({cliente:c.id}, $("#clCf"));
   const vt=$("#clVt"); if (vt) vt.onclick=()=>{ $("#dlg").close(); setTimeout(()=>dlgVisaoCliente(c),60); };
@@ -2370,6 +2370,7 @@ function dlgProjetoFin(p, nomeNovo){
       <div class="field"><label for="pjC">Cliente no cadastro</label><select id="pjC"><option value="">— sem vínculo —</option><option value="+novo">＋ Criar no cadastro com o nome do projeto</option>${clis.map(x=>`<option value="${x.id}" ${x.id===p.cliente||(!p.cliente&&p.nome&&chave(x.nome)===chave(p.nome))?"selected":""}>${esc(x.nome)}${x.situacao!=="ativo"?" ("+x.situacao+")":""}</option>`).join("")}</select></div></div>
     <div class="grid2"><div class="field"><label for="pjSv">Tipo de serviço</label><select id="pjSv"><option value="">A definir</option>${opServ(p.servico)}</select></div>
       <div class="stack" style="gap:6px;align-self:end"><label class="chk"><input type="checkbox" id="pjA" ${p.ativo?"checked":""}><span>Projeto ativo</span></label>
+        <span class="note2">Acompanha a situação do cliente no cadastro (aba Clientes), nos dois sentidos.</span>
         <label class="chk"><input type="checkbox" id="pjZ" ${p.sem_comissao?"checked":""}><span>Ninguém comissiona</span></label></div></div>
     <div class="row" style="justify-content:space-between;gap:8px;flex-wrap:wrap"><b>Contrato fixo (honorário mensal)</b><span class="note2" id="pjRfNote"></span></div>
     <p class="note2" style="margin:0">Base do Contas a receber: em cada mês vigente vira um título a receber. Encerrar todos os contratos inativa o cliente, e inativar o cliente encerra os contratos.</p>
@@ -2397,6 +2398,7 @@ function dlgProjetoFin(p, nomeNovo){
       const reg = {projeto:nome, categoria:c.categoria, valor:c.valor, dia:c.dia, inicio:c.inicio, fim:c.fim, obs:c.obs, confirmada:c.confirmada, ativo:!(c.fim && c.fim<mesAtual()), atualizado_em:new Date().toISOString()};
       const r = c.id ? await sb.from("fin_receitas_fixas").update(reg).eq("id",c.id) : await sb.from("fin_receitas_fixas").insert({...reg, cliente:cliNome, origem:"manual"});
       if (r.error) throw r.error; }
+    if (typeof Q!=="undefined") Q.ok=false; if (typeof recarregarClientes==="function") recarregarClientes();
     await carregarF(true); toast("Projeto salvo."); desenhaF(); });
   const pad = () => { const ps=(PADRAO[$("#pjSv").value]||[]).filter(n=>F.pessoas.some(x=>x.nome===n&&x.ativo)); const ja=ler().map(r=>r.socio);
     $("#pjPad").innerHTML = $("#pjSv").value==="assessoria" ? "Assessoria: definir caso a caso" : ps.length ? `Padrão: ${ps.map(n=>ja.includes(n)?esc(n)+" ✓":`<button type="button" class="lk" data-padd="${esc(n)}">+ ${esc(n)}</button>`).join(" ")}` : "";

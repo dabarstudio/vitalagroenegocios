@@ -1794,7 +1794,7 @@ async function fReceber(){
   const anos=[...new Set(F.rec.map(x=>+x.competencia.slice(0,4)))].concat(+hoje().slice(0,4)).filter((v,i,a)=>a.indexOf(v)===i).sort();
   if (!F.recAno || !anos.includes(F.recAno)) F.recAno=+hoje().slice(0,4);
   if (!F.recMes) F.recMes=+hoje().slice(5,7);
-  F.recVis = F.recVis || "mes"; F.recFil = F.recFil || "todos";
+  F.recVis = F.recVis || "mes"; F.recFil = F.recFil || "todos"; F.recBase = F.recBase || "venc";
   const A=F.recAno, mes=`${A}-${String(F.recMes).padStart(2,"0")}-01`, hj=hoje();
   const ativos = F.rec.filter(x=>x.situacao!=="cancelado"), doAno = ativos.filter(x=>x.competencia.slice(0,4)===String(A));
   const venc = ativos.filter(x=>stRec(x)==="vencido").sort((a,b)=>a.vencimento.localeCompare(b.vencimento));
@@ -1808,17 +1808,19 @@ async function fReceber(){
   const passa = x => F.recFil==="todos" || stRec(x)===F.recFil || (F.recFil==="aberto" && ["vencido","breve","avencer"].includes(stRec(x)));
   let corpo="";
   if (F.recVis==="mes") {
-    const L = F.rec.filter(x=>x.competencia===mes).filter(passa).sort((a,b)=>(a.vencimento||"").localeCompare(b.vencimento||"") || a.cliente.localeCompare(b.cliente,"pt-BR"));
-    const doMes = F.rec.filter(x=>x.competencia===mes && x.situacao!=="cancelado"), pm=r2(doMes.reduce((a,x)=>a+x.valor,0)), rm=r2(doMes.filter(x=>x.situacao==="recebido").reduce((a,x)=>a+(x.valor_recebido??x.valor),0));
+    const noMes = x => F.recBase==="comp" ? x.competencia===mes : (x.vencimento||x.competencia).slice(0,7)===mes.slice(0,7);
+    const L = F.rec.filter(noMes).filter(passa).sort((a,b)=>(a.vencimento||"").localeCompare(b.vencimento||"") || a.cliente.localeCompare(b.cliente,"pt-BR"));
+    const doMes = F.rec.filter(x=>noMes(x) && x.situacao!=="cancelado"), pm=r2(doMes.reduce((a,x)=>a+x.valor,0)), rm=r2(doMes.filter(x=>x.situacao==="recebido").reduce((a,x)=>a+(x.valor_recebido??x.valor),0));
     corpo = `<div class="card stack"><div class="row" style="justify-content:space-between;gap:8px;flex-wrap:wrap;align-items:center">
-        <h3 class="fh">Competência ${MESES[F.recMes-1]}/${A}</h3><span class="note2">previsto <b>${brl2(pm)}</b> · recebido <b>${brl2(rm)}</b> · falta <b>${brl2(pm-rm)}</b></span></div>
+        <div class="row" style="gap:10px;flex-wrap:wrap;align-items:center"><h3 class="fh">${F.recBase==="comp"?"Competência":"Vencimentos de"} ${MESES[F.recMes-1]}/${A}</h3>
+          <div class="chips" aria-label="Ver por"><button class="chip" data-rbase="venc" aria-pressed="${F.recBase!=="comp"}">Por vencimento (caixa)</button><button class="chip" data-rbase="comp" aria-pressed="${F.recBase==="comp"}">Por competência</button></div></div><span class="note2">previsto <b>${brl2(pm)}</b> · recebido <b>${brl2(rm)}</b> · falta <b>${brl2(pm-rm)}</b></span></div>
       ${faltam.length?`<div class="callout">📌 ${faltam.length} receita(s) fixa(s) vigentes ainda sem título em ${MESES[F.recMes-1]}: ${faltam.slice(0,6).map(r=>esc(r.cliente)).join(", ")}${faltam.length>6?"…":""}. <button class="btn sm" id="rcGera">Gerar títulos do mês</button></div>`:""}
-      ${L.length?`<div class="tablewrap"><table><thead><tr><th>Cliente</th><th>Serviço</th><th>Vencimento</th><th class="num">Valor</th><th>Situação</th><th>Recebimento</th><th></th></tr></thead><tbody>
+      ${L.length?`<div class="tablewrap"><table><thead><tr><th>Cliente</th><th>Serviço</th><th>Competência</th><th>Vencimento</th><th class="num">Valor</th><th>Situação</th><th>Recebimento</th><th></th></tr></thead><tbody>
       ${L.map(x=>`<tr class="clk" data-rce="${x.id}"><td style="white-space:normal"><b>${esc(x.cliente)}</b>${x.obs?`<br><span class="note2">${esc(x.obs)}</span>`:""}</td><td style="white-space:normal">${x.tipo==="avulso"?`<b>${esc(x.descricao||x.servico||"Avulso")}</b>${x.parcela?` <span class="note2">${esc(x.parcela)}</span>`:""}<br><span class="qd">avulso</span>${x.servico?` <span class="note2">${esc(x.servico)}</span>`:""}`:esc(x.servico||"–")}</td>
-        <td>${x.vencimento?fmtD(x.vencimento):"–"}${stRec(x)==="vencido"?`<br><span class="note2">${diasAtraso(x)} dia(s) de atraso</span>`:""}</td><td class="num"><b>${brl2(x.valor)}</b></td><td>${pill(x)}</td>
+        <td>${MESES[+x.competencia.slice(5,7)-1]}/${x.competencia.slice(2,4)}</td><td>${x.vencimento?fmtD(x.vencimento):"–"}${stRec(x)==="vencido"?`<br><span class="note2">${diasAtraso(x)} dia(s) de atraso</span>`:""}</td><td class="num"><b>${brl2(x.valor)}</b></td><td>${pill(x)}</td>
         <td>${x.situacao==="recebido"?`${x.recebido_em?fmtD(x.recebido_em):"–"}${x.valor_recebido!=null&&Math.abs(x.valor_recebido-x.valor)>0.009?`<br><span class="note2">${brl2(x.valor_recebido)}</span>`:""}${x.transacao?` <span title="${x.baixa_auto?"Baixa automática pelo extrato":"Conciliado com o extrato"}">🔗${x.baixa_auto?"<span class=\"note2\"> auto</span>":""}</span>`:""}`:"–"}</td>
         <td>${x.situacao==="aberto"?`<button class="btn sm" data-rcb="${x.id}">Receber</button>`:x.situacao==="recebido"?`<button class="lk" data-rcd="${x.id}">desfazer</button>`:""}</td></tr>`).join("")}
-      </tbody></table></div>`:`<p class="note2">Nenhum título ${F.recFil==="todos"?"":"neste filtro "}nesta competência.</p>`}</div>`;
+      </tbody></table></div>`:`<p class="note2">Nenhum título ${F.recFil==="todos"?"":"neste filtro "}neste mês.</p>`}</div>`;
   } else {
     const clis=[...new Set(doAno.map(x=>x.cliente))].sort((a,b)=>a.localeCompare(b,"pt-BR"));
     const ORD = ["vencido","breve","avencer","recebido","cancelado"];
@@ -1852,9 +1854,10 @@ async function fReceber(){
       <div class="tablewrap"><table><thead><tr><th>Cliente</th><th class="num">Títulos</th><th class="num">Valor em atraso</th><th>Atraso desde</th><th class="num">Dias</th></tr></thead><tbody>
       ${rankVenc.map(([cli,o])=>`<tr><td><b>${esc(cli)}</b></td><td class="num">${o.n}</td><td class="num neg"><b>${brl2(o.v)}</b></td><td>${fmtD(o.mais)}</td><td class="num">${diasAtraso({vencimento:o.mais})}</td></tr>`).join("")}
       </tbody><tfoot><tr><td><b>Total</b></td><td class="num"><b>${venc.length}</b></td><td class="num neg"><b>${brl2(tVenc)}</b></td><td colspan="2"></td></tr></tfoot></table></div></div>`:""}
-    <p class="note2" style="margin:0">Mensalidades: um título por cliente e competência. Serviços avulsos (ITR, IRPF, abertura de empresa…) entram em “+ Serviço avulso”, à vista ou parcelados. Os meses novos podem ser gerados a partir das <b>Receitas fixas</b>. A baixa é automática: ao importar o extrato (pelo nome de quem pagou e pelo valor) ou ao classificar a entrada como receita do projeto, o título fica recebido e conciliado (🔗). O que o sistema não reconhecer, dê baixa em “Receber”. Histórico importado da planilha Gestão Vital 2026.</p>`;
+    <p class="note2" style="margin:0">Mensalidades: um título por cliente e competência. Serviços avulsos (ITR, IRPF, abertura de empresa…) entram em “+ Serviço avulso”, à vista ou parcelados. As mensalidades de cada mês são geradas sozinhas a partir dos contratos fixos cadastrados em <b>Projetos e clientes</b>. A baixa é automática: ao importar o extrato (pelo nome de quem pagou e pelo valor) ou ao classificar a entrada como receita do projeto, o título fica recebido e conciliado (🔗). O que o sistema não reconhecer, dê baixa em “Receber”. Histórico importado da planilha Gestão Vital 2026.</p>`;
   c.querySelectorAll("[data-rano]").forEach(b=>b.onclick=()=>{ F.recAno=+b.dataset.rano; fReceber(); });
   c.querySelectorAll("[data-rvis]").forEach(b=>b.onclick=()=>{ F.recVis=b.dataset.rvis; fReceber(); });
+  c.querySelectorAll("[data-rbase]").forEach(b=>b.onclick=()=>{ F.recBase=b.dataset.rbase; fReceber(); });
   c.querySelectorAll("[data-rmes]").forEach(b=>b.onclick=()=>{ F.recMes=+b.dataset.rmes; fReceber(); });
   const fil=$("#rcFil"); if (fil) fil.onchange=()=>{ F.recFil=fil.value; fReceber(); };
   $("#rcNovo").onclick=()=>dlgTitulo(null);

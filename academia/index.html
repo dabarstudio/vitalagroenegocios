@@ -83,6 +83,24 @@ main{padding-block:24px 48px}
 .grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
 @media (max-width:640px){.grid2{grid-template-columns:minmax(0,1fr)}}
 .note{font-size:.88rem;color:var(--muted)}
+.ctabs{display:flex;gap:8px;flex-wrap:wrap}
+.cgrid{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:16px;align-items:start}
+@media (max-width:860px){.cgrid{grid-template-columns:minmax(0,1fr)}}
+.grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+@media (max-width:640px){.grid3{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.cchk{display:flex;gap:8px;align-items:center;font-weight:600;font-size:.92rem;cursor:pointer}
+.ctab{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+.ctab td{padding:8px 4px;border-bottom:1px solid var(--line)}
+.ctab td:last-child{text-align:right;font-family:var(--mono);white-space:nowrap}
+.ctab tr.sub td{font-weight:700}
+.ctab tr.tot td{font-weight:700;color:var(--brand);font-size:1.08rem;background:var(--surface-2)}
+.oculto{filter:blur(7px);user-select:none;pointer-events:none}
+.passos{margin:8px 0 0;padding-left:20px;display:flex;flex-direction:column;gap:6px;font-size:.95rem}
+details summary{cursor:pointer;font-weight:700}
+.iobi{border:1px solid var(--line);border-radius:10px;padding:10px 12px}
+.iobi p{margin:6px 0;white-space:pre-wrap}
+#v-calc textarea{width:100%;font:inherit;border:1px solid var(--line);border-radius:10px;padding:10px;background:var(--bg);color:var(--fg);resize:vertical}
+
 .login{max-width:420px;margin:24px auto}
 .toast{position:fixed;left:50%;bottom:calc(84px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--fg);color:var(--bg);padding:10px 16px;border-radius:10px;z-index:20;max-width:90vw}
 
@@ -319,6 +337,7 @@ body.aluno [data-tab="cadastrar"],body.aluno #tEdit,body.aluno #tMod,body.aluno 
 </style>
 <script src="/vitalagroenegocios/config.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.117.2/dist/umd/supabase.js"></script>
+<script src="calc.js"></script>
 </head>
 <body>
 <header class="top">
@@ -338,6 +357,7 @@ body.aluno [data-tab="cadastrar"],body.aluno #tEdit,body.aluno #tMod,body.aluno 
   <section id="v-mapas" class="view" hidden></section>
   <section id="v-estudar" class="view" hidden></section>
   <section id="v-tecnicas" class="view" hidden></section>
+  <section id="v-calc" class="view" hidden></section>
   <section id="v-cadastrar" class="view" hidden></section>
 </main>
 
@@ -368,7 +388,7 @@ const TIPOS = {audio:"🎧 Áudio",pdf:"📄 PDF",planilha:"📊 Planilha",docum
 const S = { user:null, perfil:null, socio:false, trilhas:[], modulos:[], materiais:[], cards:[], prog:new Set(), rev:new Map(), rank:[], trilhaAtual:null };
 
 /* ===== abas ===== */
-const ABAS = [["inicio","🏠 Início"],["mapas","🗺️ Mapas"],["estudar","🎮 Estudar"],["tecnicas","💡 Como estudar"],["cadastrar","➕ Cadastrar"]];
+const ABAS = [["inicio","🏠 Início"],["mapas","🗺️ Mapas"],["estudar","🎮 Estudar"],["calc","🧮 Cálculos"],["tecnicas","💡 Como estudar"],["cadastrar","➕ Cadastrar"]];
 let cur = "login";
 function renderTabs(){
   const h = S.user ? ABAS.filter(([k])=>!(S.aluno&&k==="cadastrar")).map(([k,l])=>`<button class="tab" role="tab" data-tab="${k}" aria-selected="${cur===k||(cur==="trilha"&&k==="inicio")}">${l}</button>`).join("") + `<button class="tab" data-sair="1">🚪 Sair</button>` : "";
@@ -378,7 +398,7 @@ function go(k, arg){
   if (!S.user) k = "login";
   cur = k; renderTabs();
   document.querySelectorAll(".view").forEach(v => v.hidden = v.id !== "v-"+k);
-  ({login:renderLogin, inicio:renderInicio, trilha:()=>renderTrilha(arg), mapas:renderMapas, estudar:()=>renderEstudar(arg), tecnicas:renderTecnicas, cadastrar:()=>S.aluno?go("inicio"):renderCadastrar(arg)})[k]?.();
+  ({login:renderLogin, inicio:renderInicio, trilha:()=>renderTrilha(arg), mapas:renderMapas, estudar:()=>renderEstudar(arg), tecnicas:renderTecnicas, calc:()=>window.renderCalc?.(), cadastrar:()=>S.aluno?go("inicio"):renderCadastrar(arg)})[k]?.();
   try{ history.replaceState(null,"", k==="trilha" ? "#trilha-"+arg : "#"+k); }catch{}
   window.scrollTo({top:0});
 }
@@ -438,7 +458,7 @@ async function entrar(user){
   await carregar();
   const h = location.hash.slice(1);
   if (h.startsWith("trilha-") && S.trilhas.some(t=>t.id===h.slice(7))) go("trilha", h.slice(7));
-  else go(["mapas","estudar","tecnicas"].concat(S.aluno?[]:["cadastrar"]).includes(h) ? h : "inicio");
+  else go(["mapas","estudar","calc","tecnicas"].concat(S.aluno?[]:["cadastrar"]).includes(h) ? h : "inicio");
 }
 async function sair(){ await sb.auth.signOut().catch(()=>{}); S.user=null; go("login"); }
 
@@ -1067,7 +1087,7 @@ function duracaoAudio(f){ return new Promise(ok=>{ try{ const a=new Audio(); a.p
   if (session?.user) await entrar(session.user); else go("login");
   addEventListener("hashchange", () => { if (!S.user) return; const h=location.hash.slice(1);
     if (h.startsWith("trilha-")) { if (cur!=="trilha"||S.trilhaAtual!==h.slice(7)) go("trilha", h.slice(7)); }
-    else if (["inicio","mapas","estudar","tecnicas","cadastrar"].includes(h) && h!==cur) go(h); });
+    else if (["inicio","mapas","estudar","calc","tecnicas","cadastrar"].includes(h) && h!==cur) go(h); });
 })();
 </script>
 </body>

@@ -115,7 +115,7 @@ function desenhar() {
         ${mi("Ticket médio por cliente pagante", brl(ticket(cur)))}
         ${mi("Caixa (conta Cora)", brl(d.caixa))}
         ${mi("Honorários vencidos", brl(inad.valor), sinal("inadimplencia_max", +inad.valor), `<span class="meta">${nf(inad.qtd)} guia(s) no portal Dabar</span>`)}
-        ${mi("A receber (contratos)", brl(S.receber), S.receber ? "s-at" : "s-ok", `<span class="meta">${nf(S.receberN)} cliente(s) com mês em aberto</span>`)}
+        ${mi("A receber (contratos)", brl(S.receber), S.receber ? "s-at" : "s-ok", `<span class="meta">${nf(S.receberN)} cliente(s) com título vencido</span>`)}
         ${mi("Previsto × realizado por cliente", "Ver quem cobrar")}
         ${mi("Receita 12 meses", brl(d.receita_12m))}
         ${mi("Concentração nos 5 maiores", pc(conc), sinal("concentracao_max", conc), metaTxt("concentracao_max"))}

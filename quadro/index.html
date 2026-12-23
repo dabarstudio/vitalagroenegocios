@@ -1165,7 +1165,9 @@ async function abrir(id) {
       ${etqsDoQuadro(k.quadro).length ? `<div class="field"><label>Marcadores</label><div class="etqs" id="kEt">${etqsDoQuadro(k.quadro).map(e => `<label style="--etq:${esc(e.c || "#57665A")}"><input type="checkbox" value="${esc(e.n)}"${(k.etiquetas || []).includes(e.n) ? " checked" : ""}><i></i><span>${esc(e.n)}</span></label>`).join("")}</div></div>` : ""}
       <div class="field"><label>Pessoas marcadas</label><div class="ck" id="kPa">${S.pessoas.map(m => `<label><input type="checkbox" value="${m.user_id}"${(k.participantes || []).includes(m.user_id) ? " checked" : ""}><span>${esc(m.nome)}</span></label>`).join("")}</div><p class="note">Quem for marcado vê esta tarefa em "Marcadas para mim", mesmo sem acesso a este quadro.</p></div>
       <div class="field"><label for="kPz">Prazo</label><input type="date" id="kPz" value="${k.prazo || ""}"></div>
-      <div class="field"><label for="kRec">🔁 Repetir</label><select id="kRec"><option value="nao">Não se repete</option><option value="diaria">Todo dia útil</option><option value="semanal">Toda semana</option><option value="mensal">Todo mês (mesmo dia)</option><option value="ultimo_util">Último dia útil do mês</option></select><p class="note" id="kRecN" style="margin:2px 0 0"></p></div>
+      <div class="field"><label for="kRec">🔁 Repetir</label><select id="kRec"><option value="nao">Não se repete</option><option value="diaria">Todo dia útil</option><option value="semanal">Toda semana</option><option value="quinzenal">Quinzenal (a cada 2 semanas)</option><option value="mensal">Todo mês (mesmo dia)</option><option value="ultimo_util">Último dia útil do mês</option><option value="cada">A cada… (personalizado)</option></select>
+        <div class="row" id="kRecX" hidden style="gap:6px;margin-top:6px;align-items:center"><span class="note">A cada</span><input id="kRecQ" type="number" min="1" max="365" value="2" style="width:70px"><select id="kRecU" style="width:auto"><option value="dia">dias</option><option value="semana">semanas</option><option value="mes">meses</option></select><button class="btn sm" type="button" id="kRecOk">Aplicar</button></div>
+        <p class="note" id="kRecN" style="margin:2px 0 0"></p></div>
       <div class="field"><label for="kPr">Prioridade</label><select id="kPr"><option value="">Normal</option>${Object.entries(PRI).map(([v, t]) => `<option value="${v}"${k.prioridade === v ? " selected" : ""}>${t}</option>`).join("")}</select></div>
       <div class="row"><button class="btn primary" type="button" id="kS">Salvar</button>${podeApagar ? `<button class="btn danger sm" type="button" id="kX">Excluir</button>` : ""}<button class="btn ghost sm" type="button" id="kA">Arquivar</button></div>
       <div class="field"><label>Histórico</label><div class="hist" id="kH"><span>Carregando…</span></div></div>
@@ -1326,7 +1328,7 @@ async function abrir(id) {
   }
   $("#kS").onclick = async () => { if (await gravar(true)) { fim = true; d.close(); toast("Tarefa salva."); } };
   $("#kT").onkeydown = (e) => { if (e.key === "Enter") { e.preventDefault(); gravar(false); } };
-  const FORA = ["kCo", "kCi", "kAxI", "kRec"];
+  const FORA = ["kCo", "kCi", "kAxI", "kRec", "kRecQ", "kRecU"];
   if ($("#kAgE")) $("#kAgE").onclick = async () => {
     const ag = await perguntarAguardando(k); if (!ag) return;
     const { error } = await sb.from("cq_cartoes").update({ aguardando: ag.nome, aguardando_uid: ag.uid || null, atualizado_em: new Date().toISOString() }).eq("id", k.id);
@@ -1340,27 +1342,39 @@ async function abrir(id) {
   const DSEM = ["", "segunda", "terça", "quarta", "quinta", "sexta", "sábado", "domingo"];
   const notaRec = (tipo) => {
     const base = $("#kPz").value || hojeISO(), dt = new Date(base + "T12:00"), dw = ((dt.getDay() + 6) % 7) + 1;
-    const t = { nao: "", diaria: "Uma nova tarefa a cada dia útil (não acumula se a anterior estiver aberta).", semanal: `Uma nova tarefa toda ${DSEM[dw]}.`, mensal: `Uma nova tarefa todo dia ${dt.getDate()}.`, ultimo_util: "Uma nova tarefa no último dia útil de cada mês." }[tipo] || "";
+    const q = +$("#kRecQ").value || 1, u = $("#kRecU").value, un = { dia: q === 1 ? "dia" : "dias", semana: q === 1 ? "semana" : "semanas", mes: q === 1 ? "mês" : "meses" }[u];
+    const t = { nao: "", diaria: "Uma nova tarefa a cada dia útil (não acumula se a anterior estiver aberta).", semanal: `Uma nova tarefa toda ${DSEM[dw]}.`, quinzenal: `Uma nova tarefa a cada 2 semanas (${DSEM[dw]}), contando do prazo.`, mensal: `Uma nova tarefa todo dia ${dt.getDate()}.`, ultimo_util: "Uma nova tarefa no último dia útil de cada mês.", cada: `Uma nova tarefa a cada ${q} ${un}, contando do prazo${u === "mes" ? ` (dia ${dt.getDate()})` : ""}.` }[tipo] || "";
     $("#kRecN").textContent = t ? t + " Criadas sozinhas às 6h, com o mesmo responsável e checklist." : "";
   };
   (async () => {
     if (!k.recorrencia) return;
-    const { data: r } = await sb.from("cq_recorrencias").select("regra, ativo").eq("id", k.recorrencia).maybeSingle();
+    const { data: r } = await sb.from("cq_recorrencias").select("regra, ativo, intervalo, unidade").eq("id", k.recorrencia).maybeSingle();
     if (!r || !r.ativo) return;
-    const v = { diaria_util: "diaria", semanal: "semanal", mensal_dia: "mensal", mensal_ultimo_util: "ultimo_util" }[r.regra];
+    let v = { diaria_util: "diaria", semanal: "semanal", mensal_dia: "mensal", mensal_ultimo_util: "ultimo_util" }[r.regra];
+    if (r.regra === "intervalo") { if (r.intervalo === 2 && r.unidade === "semana") v = "quinzenal"; else { v = "cada"; $("#kRecQ").value = r.intervalo; $("#kRecU").value = r.unidade; $("#kRecX").hidden = false; } }
     if (v) { $("#kRec").value = v; notaRec(v); } else { const o = document.createElement("option"); o.value = "outro"; o.textContent = "Rotina da ata (personalizada)"; $("#kRec").appendChild(o); $("#kRec").value = "outro"; $("#kRecN").textContent = "Rotina definida pela Vital. Escolha outra opção para mudar ou \"Não se repete\" para parar."; }
   })();
-  $("#kRec").onchange = async (e) => {
-    const tipo = e.target.value; if (tipo === "outro") return;
+  const aplicarRec = async (tipo) => {
+    const e = { target: $("#kRec") };
     e.target.disabled = true;
     await gravar(false);
-    const { data, error } = await sb.rpc("cq_definir_recorrencia", { p_cartao: k.id, p_tipo: tipo });
+    const args = { p_cartao: k.id, p_tipo: tipo };
+    if (tipo === "cada") { args.p_n = Math.max(1, Math.min(365, parseInt($("#kRecQ").value, 10) || 1)); args.p_unidade = $("#kRecU").value; }
+    const { data, error } = await sb.rpc("cq_definir_recorrencia", args);
     e.target.disabled = false;
     if (error) { toast("Não foi possível definir a repetição: " + error.message); return; }
     if (data && data.recorrencia) k.recorrencia = data.recorrencia;
     notaRec(tipo); carregarHist(k.id); render();
     toast(tipo === "nao" ? "Tarefa não vai mais se repetir." : "Repetição definida.");
   };
+  $("#kRec").onchange = (e) => {
+    const tipo = e.target.value; if (tipo === "outro") return;
+    $("#kRecX").hidden = tipo !== "cada";
+    if (tipo === "cada") { notaRec("cada"); $("#kRecN").textContent += " Clique em Aplicar."; $("#kRecQ").focus(); return; }
+    aplicarRec(tipo);
+  };
+  $("#kRecOk").onclick = () => aplicarRec("cada");
+  $("#kRecQ").oninput = $("#kRecU").onchange = () => notaRec("cada");
   d.onclose = async () => { if (fim) return; fim = true; await gravar(true); carregar(true); };
   $("#kA").onclick = async () => {
     const { error } = await sb.from("cq_cartoes").update({ arquivado: true }).eq("id", k.id);
